@@ -1,0 +1,109 @@
+{
+  "productVersion": "3.5.8",
+  "sourceTag": "flora-v3.5.8-20261223",
+  "branch": "codex/share-cover-20261223",
+  "sourceCommit": "795fde9373cc0ff05edf50b2fb4e2a0c0a96c257",
+  "environment": "production",
+  "domain": "https://floralenormand.site",
+  "change": "Open Graph and Twitter share image only. Original PNG, no resizing.",
+  "workers": [
+    {
+      "worker": "flora-domain-info",
+      "version": "c098cd26-6208-4366-959e-c524d7fdd949",
+      "deploymentId": "a777c773-d313-4682-956f-2b50d0daf83a",
+      "createdAt": "2026-12-23T07:35:42.071026Z",
+      "percentage": 100,
+      "rollback": {
+        "deploymentId": "8fc9f574-bb2a-4384-8f48-9f39aab086d1",
+        "createdAt": "2026-12-23T07:12:53.968118Z",
+        "versions": [
+          {
+            "version": "fec4ee48-5fad-436e-b13e-d20eceba2b8b",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 904
+        },
+        {
+          "command": "node.exe scripts/secure-cloudflare-build.cjs --flora-v3",
+          "passed": true,
+          "durationMs": 88136
+        },
+        {
+          "command": "node.exe scripts/scan-cloudflare-artifacts.cjs",
+          "passed": true,
+          "durationMs": 41210
+        },
+        {
+          "command": "node.exe scripts/test-public-assets.cjs",
+          "passed": true,
+          "durationMs": 2027
+        },
+        {
+          "command": "node.exe scripts/test-site-runtime.cjs",
+          "passed": true,
+          "durationMs": 11389
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 1008
+        }
+      ]
+    },
+    {
+      "worker": "flora-v3-api",
+      "version": "f7b53e2a-edf9-49fb-b250-7cde09afd44c",
+      "deploymentId": "7af9607d-3356-4efa-a836-46646e0abffa",
+      "percentage": 100,
+      "sourceCommit": "d01685e4a07c4b86204e509349c3615e2c454e94",
+      "unchanged": true
+    }
+  ],
+  "smoke": {
+    "checkedAt": "2026-12-23T07:36:12.437Z",
+    "url": "https://floralenormand.site/og-flora-20261223.png",
+    "dimensions": [
+      1401,
+      736
+    ],
+    "hash": "69eca88d7726452cfaf3caacdd4b7931baf1147d130e9b5cd16b5f3b82ad1219",
+    "pages": [
+      {
+        "path": "/",
+        "ua": "Mozilla/5.0",
+        "passed": true
+      },
+      {
+        "path": "/",
+        "ua": "facebookexternalhit/1.1",
+        "passed": true
+      },
+      {
+        "path": "/daily",
+        "ua": "Twitterbot/1.0",
+        "passed": true
+      },
+      {
+        "path": "/yes-no",
+        "ua": "TelegramBot",
+        "passed": true
+      },
+      {
+        "path": "/deep",
+        "ua": "WhatsApp/2.0",
+        "passed": true
+      },
+      {
+        "path": "/guided",
+        "ua": "facebookexternalhit/1.1",
+        "passed": true
+      }
+    ]
+  }
+}
