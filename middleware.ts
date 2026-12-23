@@ -4,7 +4,7 @@ const SITE_URL = "https://floralenormand.site";
 const OG_CANONICAL_URL = `${SITE_URL}/`;
 const SITE_TITLE = "花语雷诺曼 · Flora Lenormand · 深度占卜";
 const SITE_DESCRIPTION = "每日运势 · 是与否 · 深度占卜";
-const OG_IMAGE_URL = `${SITE_URL}/og-flora-v3-20261022.jpg`;
+const OG_IMAGE_URL = `${SITE_URL}/og-flora-20261223.png`;
 
 const SOCIAL_BOT_PATTERN =
   /facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|twitterbot|slackbot|discordbot|whatsapp|telegrambot|linkedinbot|pinterest|embedly|quora link preview|redditbot/i;
@@ -36,9 +36,9 @@ function createSocialPreviewHtml() {
 <meta property="og:image" content="${image}">
 <meta property="og:image:url" content="${image}">
 <meta property="og:image:secure_url" content="${image}">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1401">
+<meta property="og:image:height" content="736">
 <meta property="og:image:alt" content="Flora Lenormand 花语雷诺曼">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">

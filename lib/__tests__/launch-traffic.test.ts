@@ -33,7 +33,14 @@ test("probe and preview routes never reach Next rendering and account pages are 
 test("social crawlers see the final domain and current image while real visitors retain the app",async()=>{
   for(const ua of ["facebookexternalhit/1.1","Twitterbot/1.0","TelegramBot"]){
     const r=socialPreview(new Request("https://floralenormand.site/?og_refresh=old",{headers:{"User-Agent":ua}}));assert.equal(r?.status,200);
-    const html=await r!.text();assert.ok(html.includes('content="https://floralenormand.site/og-flora-v3-20261022.jpg"'));assert.ok(html.includes('rel="canonical" href="https://floralenormand.site/"'));assert.ok(!html.includes('og_refresh='));
+    const html=await r!.text();
+    for(const [key,value] of Object.entries({
+      "og:image":"https://floralenormand.site/og-flora-20261223.png",
+      "og:image:secure_url":"https://floralenormand.site/og-flora-20261223.png",
+      "og:image:type":"image/png","og:image:width":"1401","og:image:height":"736",
+      "twitter:image":"https://floralenormand.site/og-flora-20261223.png",
+    })) assert.ok(html.includes('"'+key+'" content="'+value+'"'));
+    assert.ok(html.includes('rel="canonical" href="https://floralenormand.site/"'));assert.ok(!html.includes('og_refresh='));
   }
   assert.equal(socialPreview(new Request("https://floralenormand.site/",{headers:{"User-Agent":"Mozilla/5.0 MicroMessenger"}})),null);
   assert.equal(socialPreview(new Request("https://floralenormand.site/profile",{headers:{"User-Agent":"Twitterbot"}})),null);

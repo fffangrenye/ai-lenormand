@@ -8,7 +8,7 @@ import "./globals.css";
 const siteUrl = getPublicSiteUrl();
 const siteTitle = "花语雷诺曼 · Flora Lenormand · 深度解读";
 const siteDescription = "每日运势 · 是与否 · 深度解读";
-const ogImageUrl = `${siteUrl}/og-flora-v3-20261022.jpg`;
+const ogImageUrl = `${siteUrl}/og-flora-20261223.png`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -29,9 +29,9 @@ export const metadata: Metadata = {
       {
         url: ogImageUrl,
         secureUrl: ogImageUrl,
-        width: 1200,
-        height: 630,
-        type: "image/jpeg",
+        width: 1401,
+        height: 736,
+        type: "image/png",
         alt: "Flora Lenormand 花语雷诺曼"
       }
     ]
