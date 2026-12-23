@@ -5,6 +5,7 @@ import { projectMemoryLimit, projectMemoryLimitMessage } from "../project-memory
 import { validGuestSlots } from "./guest-draw";
 import { normalizeRelationshipContext, type RelationshipContext } from "./relationship-context";
 import { getDeepSpread, isDeepSpread, positionLabels } from "../deep-spreads";
+import { loginGift, loginGiftActive } from "./login-gift";
 import { paidConfig } from "./config";
 import { dailyDeck, readingForDailyCard } from "../daily-fortune";
 import { beijingDateKey, checkInTimeZone, consecutiveCheckInProgress, nextBeijingMidnight, validCalendarMonth } from "../check-in-calendar";
@@ -109,6 +110,16 @@ export class PaidLedger {
     this.run("INSERT INTO credit_batches(id,user_id,source,event_key,quantity,created_at) VALUES (?,?,?,?,?,?)", id, userId, source, event, quantity, this.now());
     this.ledger(userId, id, `grant:${event}`, source, quantity, 0, 0, reason || (source === "local_test" ? "本地测试补充 5 花瓣（非充值）" : source === "legacy_launch" ? `老用户启用赠送 ${quantity} 次` : `首次体验赠送 ${quantity} 次`));
     return id;
+  }
+  claimLoginGift(userId: string, expectedUserId: string) {
+    if (userId !== expectedUserId) throw new LocalPaidError("ACCOUNT_CHANGED", "登录账号已变更，请刷新重试。", 409);
+    return this.tx(() => {
+      if (!loginGiftActive(this.clock())) return { status: "closed" } as const;
+      const event = `login-gift:${loginGift.id}:${userId}`;
+      if (this.one("SELECT id FROM credit_batches WHERE event_key=?", event)) return { status: "claimed" } as const;
+      this.grant(userId, 1, "login_gift", event, "12 月 23 日登录礼");
+      return { status: "granted" } as const;
+    });
   }
   protected dailyEntry(row: Row): DailyFortuneEntry {
     return { date: String(row.date_key), card: JSON.parse(String(row.card_json)), fortune: JSON.parse(String(row.fortune_json)), createdAt: String(row.created_at) };

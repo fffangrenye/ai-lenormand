@@ -161,6 +161,22 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   assert.equal((await onion('summary')).data.balance.available,2);
   assert.equal((await onion('ledger')).data.items.filter(entry=>entry.reason==='洋葱解牌').reduce((n,entry)=>n+entry.consumedDelta,0),3);
   assert.equal((await onion('guided/test-credits',{requestId:randomUUID()})).status,404);
+  assert.equal((await mf.dispatchFetch('https://example.invalid/api/flora/login-gift',{method:'POST',body:'{}'})).status,401);
+  assert.equal((await req('login-gift',{expectedUserId:other})).status,409);
+  const beforeGift=(await req('summary')).data.balance.available;
+  const startGift=Date.now();
+  const gifts=await Promise.all(Array.from({length:6},()=>req('login-gift',{expectedUserId:user,quantity:999})));
+  const endGift=Date.now();
+  const open=t=>t>=Date.parse('2026-12-22T16:00:00Z')&&t<Date.parse('2026-12-23T16:00:00Z');
+  assert.ok(gifts.every(r=>r.status===200));
+  const granted=gifts.filter(r=>r.data.status==='granted').length;
+  assert.ok(granted<=1);
+  if(open(startGift)===open(endGift)){
+    assert.equal(granted,open(startGift)?1:0);
+    assert.equal(gifts.filter(r=>r.data.status==='claimed').length,open(startGift)?5:0);
+  }
+  assert.equal((await req('summary')).data.balance.available,beforeGift+granted);
+  console.log('Login gift concurrent requests verified:',granted,'grant(s)');
   console.log('Cloudflare runtime verified: normal readings, daily, vouchers, and nine guided rounds with one three-petal debit, blocked review, account isolation, no duplicate generation, retry and resume.');
 }finally{await mf.dispose();}})().catch(error=>{console.error(error);process.exitCode=1;});
 

@@ -163,6 +163,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (action === "order-query") return json(store.payments.order(userId, field("orderId")));
     if (action === "payment-simulate") return json(store.payments.simulate(userId, field("orderId"), field("mode") as SimulationMode));
     if (action === "refund-request") return json(store.payments.requestRefund(userId, field("orderId"), field("requestKey"), field("reason")));
+    if (action === "login-gift") return json(store.claimLoginGift(userId, field("expectedUserId")));
     if (action === "daily-check-in") return json(store.checkIn(userId));
     if (action === "test-credits") return json(visibleOverview(store.grantTestCredits(userId, field("requestKey"))));
     if (action === "logout") {

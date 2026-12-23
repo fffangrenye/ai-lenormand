@@ -218,6 +218,7 @@ export class FloraLedger {
           if(field("expectedUserId")!==user)throw new LocalPaidError("ACCOUNT_CHANGED","登录账号已变更，请刷新确认。",409);
           return json(store.redemptions.redeem(user,field("code"),field("readingId")||undefined));
         }
+        if(action==="login-gift")return json(store.claimLoginGift(user,field("expectedUserId")));
         if(action==="daily-check-in")return json(store.checkIn(user));
         if(action==="projects")return json(store.saveProject(user,{title:field("title"),background:field("background"),memorySummary:field("memorySummary")}));
         if(action==="project-default")return json(store.ensureDefaultProject(user));
