@@ -1,0 +1,115 @@
+{
+  "productVersion": "3.5.9",
+  "sourceCommit": "fbb672c637b11b242f87a8328a2abc5e56939660",
+  "sourceTag": "flora-v3.5.9-20261223",
+  "branch": "codex/end-login-gift-20261223",
+  "environment": "production",
+  "domain": "https://floralenormand.site",
+  "workers": [
+    {
+      "worker": "flora-v3-api",
+      "version": "68cdde81-d1f3-4c9e-bd14-ddcc0f4997a6",
+      "deploymentId": "803e04b9-ab47-4e7d-834d-43890734fa7b",
+      "createdAt": "2026-12-23T08:18:31.233288Z",
+      "percentage": 100,
+      "rollback": {
+        "deploymentId": "7af9607d-3356-4efa-a836-46646e0abffa",
+        "createdAt": "2026-12-23T07:09:08.886142Z",
+        "versions": [
+          {
+            "version": "f7b53e2a-edf9-49fb-b250-7cde09afd44c",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe wrangler.js deploy --config wrangler.flora-v3-api.jsonc --dry-run --outdir .local-paid/cloud-api-build",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-ledger.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-security.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-legacy-restore.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "worker": "flora-domain-info",
+      "version": "bbc8e90f-cab4-491a-aafe-7ebe369b85df",
+      "deploymentId": "75bd7a08-db3f-4321-8fa9-d03f5050c783",
+      "createdAt": "2026-12-23T08:19:21.789764Z",
+      "percentage": 100,
+      "rollback": {
+        "deploymentId": "a777c773-d313-4682-956f-2b50d0daf83a",
+        "createdAt": "2026-12-23T07:35:42.071026Z",
+        "versions": [
+          {
+            "version": "c098cd26-6208-4366-959e-c524d7fdd949",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/secure-cloudflare-build.cjs --flora-v3",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-cloudflare-artifacts.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-public-assets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-site-runtime.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "smoke": {
+    "at": "2026-12-23T08:20:06.069Z",
+    "home": 200,
+    "login": 200,
+    "anonymousAutoClaims": 0,
+    "anonymousPost": 401,
+    "giftVisible": false,
+    "shareCoverPreserved": true
+  },
+  "localChecks": [
+    "First login still grants one welcome petal, repeat login unchanged",
+    "Existing login gift, ledger and three-day check-in preserved",
+    "Six concurrent requests for the extra gift all closed",
+    "Anonymous access rejected"
+  ],
+  "notes": [
+    "Campaign closed early. Effective cutoff is the actual API activation time above. Prior grants remain valid. Do not reactivate the previous API during the original campaign window.",
+    "No data migration, no account adjustment, no changes to sales, AI or OG image. No real account used for production testing."
+  ]
+}
