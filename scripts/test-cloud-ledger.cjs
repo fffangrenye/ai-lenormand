@@ -167,12 +167,13 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   const startGift=Date.now();
   const gifts=await Promise.all(Array.from({length:6},()=>req('login-gift',{expectedUserId:user,quantity:999})));
   const endGift=Date.now();
-  const open=t=>t>=Date.parse('2026-12-22T16:00:00Z')&&t<Date.parse('2026-12-23T16:00:00Z');
+  const open=t=>t>=Date.parse('2026-12-22T16:00:00Z')&&t<Date.parse('2026-12-23T08:15:00Z');
   assert.ok(gifts.every(r=>r.status===200));
   const granted=gifts.filter(r=>r.data.status==='granted').length;
   assert.ok(granted<=1);
   if(open(startGift)===open(endGift)){
     assert.equal(granted,open(startGift)?1:0);
+    if(!open(startGift))assert.ok(gifts.every(r=>r.data.status==='closed'));
     assert.equal(gifts.filter(r=>r.data.status==='claimed').length,open(startGift)?5:0);
   }
   assert.equal((await req('summary')).data.balance.available,beforeGift+granted);

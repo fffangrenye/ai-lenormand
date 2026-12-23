@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { LoginGift } from "@/components/LoginGift";
 import { CookieConsent } from "@/components/CookieConsent";
 import { RecoveryRedirector } from "@/components/RecoveryRedirector";
 import { getPublicSiteUrl } from "@/lib/site-config";
@@ -49,7 +48,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN">
       <body>
         {process.env.PAID_LOCAL_MODE !== "1" && <RecoveryRedirector />}
-        <LoginGift />
         {children}
         {process.env.PAID_LOCAL_MODE === "1" && <div className="pointer-events-none fixed inset-x-0 bottom-1 z-[100] text-center text-[10px] text-ink/40">雷诺曼 V3 · 支付为模拟 · {process.env.PAID_LOCAL_MODEL === "deepseek" ? "真实 AI · 记录仅存本机" : "本地模拟预览"} · 未部署</div>}
         {process.env.PAID_LOCAL_MODE !== "1" && <CookieConsent />}

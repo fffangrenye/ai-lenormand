@@ -29,7 +29,7 @@ test("Dec 23 login gift: Beijing window, once per account, additive and durable"
     assert.equal(store.claimLoginGift(a,a).status, "claimed");
     assert.equal(store.ledgerPage(a).items.filter(item=>item.kind==="login_gift").length, 1);
     assert.equal(store.summary(b).balance.available, 1);
-    now = Date.parse("2026-12-23T15:59:59.999Z");
+    now = Date.parse("2026-12-23T08:14:59.999Z");
     const db = new DatabaseSync(file);
     try {
       db.exec("CREATE TRIGGER fail_gift BEFORE INSERT ON credit_ledger WHEN NEW.kind='login_gift' BEGIN SELECT RAISE(ABORT,'test failure'); END;");
@@ -43,6 +43,13 @@ test("Dec 23 login gift: Beijing window, once per account, additive and durable"
     const c=store.login("other").userId;
     assert.equal(store.claimLoginGift(c,c).status,"closed");
     assert.equal(store.summary(c).balance.available, 1);
+    now = Date.parse("2026-12-23T15:59:59.999Z");
+    assert.equal(store.claimLoginGift(c,c).status,"closed");
+    assert.equal(store.claimLoginGift(a,a).status,"closed");
+    assert.equal(store.login("other").userId,c);
+    assert.equal(store.summary(c).balance.available,1);
+    assert.equal(store.ledgerPage(c).items.filter(item=>item.kind==="login_gift").length,0);
+    assert.equal(store.ledgerPage(a).items.filter(item=>item.kind==="login_gift").length,1);
     assert.equal(store.summary(a).balance.available, 3);
     assert.equal(store.summary(b).balance.available, 2);
   } finally { store.close(); process.env = before; }
