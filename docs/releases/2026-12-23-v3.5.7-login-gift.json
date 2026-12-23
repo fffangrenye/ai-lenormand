@@ -1,0 +1,116 @@
+{
+  "productVersion": "3.5.7",
+  "sourceCommit": "d01685e4a07c4b86204e509349c3615e2c454e94",
+  "sourceTag": "flora-v3.5.7-20261223",
+  "branch": "codex/login-gift-20261223",
+  "environment": "production",
+  "domain": "https://floralenormand.site",
+  "workers": [
+    {
+      "worker": "flora-v3-api",
+      "version": "f7b53e2a-edf9-49fb-b250-7cde09afd44c",
+      "deploymentId": "7af9607d-3356-4efa-a836-46646e0abffa",
+      "createdAt": "2026-12-23T07:09:08.886142Z",
+      "percentage": 100,
+      "rollback": {
+        "deploymentId": "e595ecd5-3796-4762-a991-6a0d20dc2094",
+        "createdAt": "2026-11-24T07:54:28.843443Z",
+        "versions": [
+          {
+            "version": "40f40a61-8310-466b-af73-c5a85adf9bf0",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe wrangler.js deploy --config wrangler.flora-v3-api.jsonc --dry-run --outdir .local-paid/cloud-api-build",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-ledger.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-security.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-legacy-restore.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "worker": "flora-domain-info",
+      "version": "fec4ee48-5fad-436e-b13e-d20eceba2b8b",
+      "deploymentId": "8fc9f574-bb2a-4384-8f48-9f39aab086d1",
+      "createdAt": "2026-12-23T07:12:53.968118Z",
+      "percentage": 100,
+      "rollback": {
+        "deploymentId": "c19d0a29-2020-4dda-9d8d-e96f49bbec70",
+        "createdAt": "2026-11-24T08:52:31.304755Z",
+        "versions": [
+          {
+            "version": "3e5c3b7a-bc10-4d19-a724-9f39109ef415",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/secure-cloudflare-build.cjs --flora-v3",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-cloudflare-artifacts.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-public-assets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-site-runtime.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "smoke": {
+    "at": "2026-12-23T07:13:35.973Z",
+    "home": 200,
+    "login": 200,
+    "anonymousAutoClaims": 0,
+    "anonymousPost": 401,
+    "giftVisible": true
+  },
+  "localChecks": [
+    "Beijing start inclusive and midnight exclusive",
+    "Welcome and consecutive check-in remain independent",
+    "Ledger rollback on failed entry",
+    "Six concurrent requests grant once",
+    "Mobile login with mock account, two petals total, one claim POST including reload"
+  ],
+  "notes": [
+    "Dec 23, 2026 Beijing login gift, one per verified account on authenticated visit during campaign. No historical mass grant.",
+    "No schema, AI, price, or voucher changes. Rollback does not remove existing grants.",
+    "Signed-in flow verified locally. No live account credited for testing."
+  ]
+}
