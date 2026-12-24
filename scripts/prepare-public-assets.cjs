@@ -11,6 +11,7 @@ async function preparePublicAssets(root=process.cwd()){
  for(const route of staticLegalPaths){const html=renderPage(route);if(!html)throw Error('Legal page missing: '+route);write(route,html);}
  const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: strict-origin-when-cross-origin','  X-Frame-Options: DENY',''];
  for(const route of [...staticApplicationPaths,...staticLegalPaths])headers.push(route,'  Cache-Control: public, max-age=0, must-revalidate','  X-Flora-Static: 1','');
+ headers.push('/bloom/*','  Cache-Control: public, max-age=31536000, immutable','');
  fs.writeFileSync(path.join(output,'_headers'),headers.join('\n'));
  // Host/scheme redirects run in a separate route before this asset-enabled
  // Worker. Static-assets _redirects only supports relative source paths.

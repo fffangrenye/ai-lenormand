@@ -1,6 +1,7 @@
 // New-domain app only. Legacy redirects use dedicated deployment configs.
 // @ts-ignore OpenNext creates this module during the production build.
 import nextWorker from "../../.open-next/worker.js";
+import {bloomEdge} from "./bloom";
 import legalWorker from "../domain-info/worker.mjs";
 import {guardApi,isApplicationPage,isPrivatePage,type TrafficEnvironment} from "./traffic";
 import {socialPreview} from "./social";
@@ -8,6 +9,7 @@ type Env=TrafficEnvironment & {FLORA_API:{fetch(request:Request):Promise<Respons
 export default {
   async fetch(request:Request,env:Env,ctx:unknown){
     const url=new URL(request.url),path=url.pathname;
+    if(path.startsWith("/api/bloom/") || path==="/api/flora/bloom-2026")return bloomEdge(request,env);
     // Incident switch: telemetry must not consume ledger capacity during recovery.
     if(path==="/api/flora/analytics" || path==="/api/analytics/event")return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
     if((path==="/api/flora" || path.startsWith("/api/flora/")) && Date.now()<Date.UTC(2026,9,24))return Response.json({code:"DATABASE_QUOTA_RESET",message:"今日数据库免费额度已用完，预计北京时间10月24日08:00重置。请届时刷新重试，账号、历史和花瓣仍然保留。"},{status:503,headers:{"Cache-Control":"no-store","Retry-After":"300"}});

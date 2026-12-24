@@ -1,3 +1,4 @@
+import { BloomStore, route as bloomRoute, unavailable } from "./bloom";
 import type { DatabaseSync } from "node:sqlite";
 import { PaidLedger } from "../../lib/paid-local/ledger";
 import { createCloudProvider } from "../../lib/paid-local/cloud-provider";
@@ -22,6 +23,7 @@ import { verifyMaintenance } from "./maintenance";
 import { guidedAction } from "../../lib/guided-reading/actions";
 
 type Environment = {
+  BLOOM_COMPUTE?:string;
   LEDGER: {idFromName(name:string):unknown;get(id:unknown):{fetch(request:Request):Promise<Response>}};
   SUPABASE_URL:string; SUPABASE_ANON_KEY:string; AI_KEY:string; AI_MODEL:string;
   CODE_SIGNING_KEY:string; ADMIN_EMAILS:string; SALES_ENABLED?:string; TELEMETRY_ENABLED?:string; READING_MANAGEMENT_MUTATIONS?:string; GUIDED_ENABLED?:string;
@@ -38,6 +40,7 @@ export default {
   async fetch(request:Request,env:Environment) {
     try {
       const path=new URL(request.url).pathname;
+      if(path===bloomRoute && (request.method!=="GET" || env.BLOOM_COMPUTE!=="1"))return unavailable();
       if(path==="/internal/maintenance"){
         await verifyMaintenance(request.clone(),env.CODE_SIGNING_KEY,env.ADMIN_EMAILS);
         return env.LEDGER.get(env.LEDGER.idFromName("flora-v3-ledger-v1")).fetch(new Request("https://floralenormand.site/internal/maintenance",{method:"POST",headers:{"Content-Type":"application/json","x-flora-private-maintenance":"1","x-flora-maintenance-signature":request.headers.get("x-flora-maintenance-signature")||""},body:await request.text()}));
@@ -76,24 +79,36 @@ export default {
         return env.LEDGER.get(env.LEDGER.idFromName("flora-v3-ledger-v1")).fetch(new Request(request.url,{method:"POST",headers:{"x-flora-telemetry":"1","content-type":"application/json"},body:JSON.stringify(event)}));
       }
       const authorization=request.headers.get("authorization")||"";
+      if(path===bloomRoute&&!authorization&&new URL(request.url).search==="?status=1"){
+        return env.LEDGER.get(env.LEDGER.idFromName("flora-v3-ledger-v1")).fetch(new Request(request.url));
+      }
       if(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))throw new LocalPaidError("UNAUTHORIZED","请先登录。",401);
       let response:Response;
       try { response=await fetch(`${env.SUPABASE_URL}/auth/v1/user`,{headers:{apikey:env.SUPABASE_ANON_KEY,Authorization:authorization},signal:AbortSignal.timeout(10000)}); }
       catch { throw new LocalPaidError("AUTH_UNAVAILABLE","登录服务暂时无法连接，请稍后再试。",503); }
       if(response.status===429 || response.status>=500)throw new LocalPaidError("AUTH_UNAVAILABLE","登录服务暂时繁忙，请稍后重试。",503);
       if(!response.ok)throw new LocalPaidError("UNAUTHORIZED","登录状态已过期，请重新登录。",401);
-      const user=await response.json() as {id?:string;email?:string;email_confirmed_at?:string};
+      const user=await response.json() as {id?:string;email?:string;email_confirmed_at?:string;created_at?:string};
       if(!user.id || !/^[a-f0-9-]{36}$/i.test(user.id) || !user.email || !user.email_confirmed_at)throw new LocalPaidError("UNAUTHORIZED","请先完成邮箱验证并登录。",401);
+      if(path===bloomRoute){
+        const trusted=new Request(request.url,{headers:{"x-flora-user":user.id,"x-flora-registration":user.created_at||""}});
+        return env.LEDGER.get(env.LEDGER.idFromName("flora-v3-ledger-v1")).fetch(trusted);
+      }
       const headers=new Headers(request.headers);
       headers.delete("x-flora-private-maintenance");headers.delete("x-flora-maintenance-signature");
       headers.set("x-flora-user",user.id);headers.set("x-flora-email",encodeURIComponent(user.email.toLowerCase()));
       // The ledger is only reachable through this authenticated service binding.
       return env.LEDGER.get(env.LEDGER.idFromName("flora-v3-ledger-v1")).fetch(new Request(request,{headers}));
-    }catch(error){return failure(error);}
+    }catch(error){
+      const response=failure(error);
+      if(new URL(request.url).pathname===bloomRoute)response.headers.set("Cache-Control","private, no-store");
+      return response;
+    }
   }
 };
 
 export class FloraLedger {
+  private bloom?:BloomStore;
   private store:PaidLedger;
   private backup: SnapshotBackup;
   private rates=new Map<string,{at:number;n:number}>();
@@ -143,6 +158,14 @@ export class FloraLedger {
       if(new URL(request.url).pathname==="/internal/legacy-restore"){
         const job=await verifyRestoreJob(request,this.env.CODE_SIGNING_KEY);
         return json(this.store.restoreLegacy(job.snapshot,job.jobId,job.mode==="inspect"));
+      }
+      if(new URL(request.url).pathname===bloomRoute){
+        const owner=request.headers.get("x-flora-user");
+        if(this.env.BLOOM_COMPUTE!=="1"||request.method!=="GET")return unavailable();
+        this.bloom??=new BloomStore(this.ctx.storage);
+        if(new URL(request.url).search==="?status=1")return this.bloom.status(owner||"");
+        if(!owner)return unavailable();
+        return this.bloom.open(owner,request.headers.get("x-flora-registration")||"");
       }
       const user=request.headers.get("x-flora-user")||"",email=decodeURIComponent(request.headers.get("x-flora-email")||"");
       if(!user || !email)throw new LocalPaidError("UNAUTHORIZED","请先登录。",401);

@@ -8,11 +8,13 @@
   "preview_urls":false,
   "assets":{"directory":".open-next/assets","binding":"ASSETS","run_worker_first":false,"html_handling":"drop-trailing-slash","not_found_handling":"none"},
   "ratelimits":[
+    {"name":"BLOOM_TOTAL","namespace_id":"2026122402","simple":{"limit":120,"period":60}},
+    {"name":"BLOOM_TRAFFIC","namespace_id":"2026122401","simple":{"limit":12,"period":60}},
     {"name":"API_TRAFFIC","namespace_id":"2026102201","simple":{"limit":600,"period":60}},
     {"name":"RECOVERY_TRAFFIC","namespace_id":"2026102202","simple":{"limit":10,"period":60}}
   ],
   "services":[{"binding":"FLORA_API","service":"flora-v3-api"}],
   "routes":[{"pattern":"floralenormand.site","custom_domain":true},{"pattern":"www.floralenormand.site","custom_domain":true}],
-  "vars":{"NEXT_PUBLIC_SITE_URL":"https://floralenormand.site","NEXT_PUBLIC_PAID_ONLINE_MODE":"1"},
+  "vars":{"BLOOM_ENTRY":"1","BLOOM_EVENTS":"0","NEXT_PUBLIC_SITE_URL":"https://floralenormand.site","NEXT_PUBLIC_PAID_ONLINE_MODE":"1"},
   "observability":{"enabled":true}
 }

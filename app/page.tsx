@@ -3,6 +3,7 @@
 import Link from "@/components/SiteLink";
 import { FloraHeader } from "@/components/FloraHeader";
 import { QuietCardBack } from "@/components/QuietCardBack";
+import { BloomEntry } from "@/components/BloomEntry";
 import { TodayCheckIn } from "@/components/TodayCheckIn";
 import { HomeEntryArt } from "@/components/HomeEntryArt";
 import { guidedHomeDescription, guidedReadingTitle } from "@/lib/guided-reading/details";
@@ -127,6 +128,7 @@ export default function HomePage() {
     <main className={`min-h-dvh bg-paper text-ink ${drawn ? "overflow-hidden" : "overflow-hidden"}`}>
       <section className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-5 pb-5 sm:px-8">
         <FloraHeader><TodayCheckIn /></FloraHeader>
+        <BloomEntry />
 
         <div className="relative flex flex-1 flex-col items-center justify-center">
           <div className={`relative h-[min(690px,calc(100dvh-100px))] min-h-[460px] w-full max-w-[390px] sm:max-w-[820px] overflow-x-hidden ${drawn ? "overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "overflow-y-hidden"}`}>
