@@ -1,0 +1,125 @@
+{
+  "sourceCommit": "f8262f41ff49b70aabd00129f9278ea6893dc9f5",
+  "branch": "codex/annual-bloom-2026",
+  "workers": [
+    {
+      "worker": "flora-v3-api",
+      "config": "wrangler.flora-v3-api.jsonc",
+      "version": "b905719a-d917-461e-9104-5a4756100749",
+      "createdAt": "2026-12-24T07:33:21.289Z",
+      "rollback": {
+        "deploymentId": "803e04b9-ab47-4e7d-834d-43890734fa7b",
+        "createdAt": "2026-12-23T08:18:31.233288Z",
+        "versions": [
+          {
+            "version": "68cdde81-d1f3-4c9e-bd14-ddcc0f4997a6",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe E:\\�����ļ�\\Flora-2026-publish\\node_modules\\wrangler\\bin\\wrangler.js deploy --config wrangler.flora-v3-api.jsonc --dry-run --outdir .local-paid/cloud-api-build",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-ledger.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-security.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-cloud-legacy-restore.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "worker": "flora-domain-info",
+      "config": "wrangler.flora-v3-site.jsonc",
+      "version": "f0d86bda-46af-483b-92c7-ebb9632f2baa",
+      "createdAt": "2026-12-24T07:36:58.860Z",
+      "rollback": {
+        "deploymentId": "75bd7a08-db3f-4321-8fa9-d03f5050c783",
+        "createdAt": "2026-12-23T08:19:21.789764Z",
+        "versions": [
+          {
+            "version": "bbc8e90f-cab4-491a-aafe-7ebe369b85df",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/secure-cloudflare-build.cjs --flora-v3",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-cloudflare-artifacts.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-public-assets.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/test-site-runtime.cjs",
+          "passed": true
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "smoke": {
+    "at": "2026-12-24T07:37:27.318Z",
+    "complete": true,
+    "remaining": 400,
+    "entry": true,
+    "home": 200,
+    "login": 200,
+    "bloom": 200,
+    "cover": 200,
+    "anonymousReport": 401,
+    "anonymousSummary": 401,
+    "guided": 200,
+    "deep": 200,
+    "redeem": 200,
+    "yesNo": 200,
+    "daily": 200,
+    "catalog": 200
+  },
+  "campaign": {
+    "firstDay": "2026-12-24",
+    "lastDay": "2027-01-10",
+    "timeZone": "Asia/Shanghai",
+    "dailyLimit": 400,
+    "statisticsThrough": "2026-12-23",
+    "anonymousTelemetry": false
+  },
+  "localChecks": [
+    "324 tests passed including the daily claim limit, transaction rollback, cross-account protection and midnight rollover.",
+    "Verified public status and empty report behavior in an isolated workerd instance.",
+    "Anonymous production smoke checks only. No personal history, report claims or transactions used in live tests."
+  ],
+  "notes": [
+    "Private example data is excluded from this release.",
+    "Rollback order: site then API. Existing report tables are retained."
+  ]
+}
