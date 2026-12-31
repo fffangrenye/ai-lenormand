@@ -92,7 +92,7 @@ export function ReadingMemoryPrompt({ maxLength, onSave, onSkip, onClose }: {
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <button type="button" disabled={busy} onClick={onSkip} className={secondaryButton}>忽略，直接去抽牌</button>
+        <button type="button" disabled={busy} onClick={() => onSkip()} className={secondaryButton}>忽略，直接去抽牌</button>
         <button type="button" disabled={busy} aria-expanded={expanded} aria-controls={expanded ? editorId : undefined} onClick={() => setExpanded((open) => !open)} className={expanded ? secondaryButton : primaryButton}>
           去填写长期记忆 <ChevronDown size={15} aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
         </button>

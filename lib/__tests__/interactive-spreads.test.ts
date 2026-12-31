@@ -19,8 +19,8 @@ test("spread layouts and interactive draws preserve ordering, privacy and histor
   const other = store.login("other").userId;
   const project = store.saveProject(user, { title: "交互式抽牌验收" });
   try {
-    await t.test("all eight layouts have valid unique positions and meaningful reading paths", () => {
-      assert.deepEqual(deepSpreads.map((spread) => spread.positions.length), [3,5,6,5,6,9,7,9]);
+    await t.test("all nine layouts have valid unique positions and meaningful reading paths", () => {
+      assert.deepEqual(deepSpreads.map((spread) => spread.positions.length), [3,5,6,5,6,9,7,9,36]);
       for (const spread of deepSpreads) {
         assert.equal(new Set(spread.positions.map((slot) => `${slot.row}:${slot.col}`)).size, spread.positions.length);
         for (const slot of spread.positions) assert.ok(slot.row < spread.rows && slot.col < spread.cols);
@@ -34,7 +34,7 @@ test("spread layouts and interactive draws preserve ordering, privacy and histor
       for (const spread of deepSpreads) {
         now += 61000;
         const choices = spread.choiceCount ? ["留在原岗位", "接受新邀请", "先学习再求职"].slice(0, spread.choiceCount) : [];
-        const input = { projectId: project.id, question: `未来一个月：${spread.name}验收`, spread: spread.id, choices, requestKey: randomUUID() };
+        const input = { projectId: project.id, question: `未来一个月：${spread.name}验收`, spread: spread.id, choices, ...(spread.id === "grand_tableau" ? {relationship: {selfGender:"unspecified" as const, otherGender:"unspecified" as const}} : {}), requestKey: randomUUID() };
         const started = store.startDrawSession(user, input);
         assert.equal(store.startDrawSession(user, input).id, started.id);
         assert.doesNotMatch(JSON.stringify(started), /nameZh|nameEn|slug|number|cards_json/);
@@ -78,7 +78,7 @@ test("spread layouts and interactive draws preserve ordering, privacy and histor
       assert.throws(() => store.startDrawSession(user, { ...input, requestKey: randomUUID(), spread: "choice_two", choices: ["相同", "相同"] }));
       assert.throws(() => store.startDrawSession(user, { ...input, requestKey: randomUUID(), spread: "choice_three", choices: ["A", "B"] }));
       const raw = new DatabaseSync(file); assert.deepEqual(raw.prepare("PRAGMA foreign_key_check").all(), []); raw.close();
-      assert.equal(store.overview(user).readings.length, 8);
+      assert.equal(store.overview(user).readings.length, deepSpreads.length);
       const defaultProject = store.ensureDefaultProject(other);
       assert.equal(store.ensureDefaultProject(other).id, defaultProject.id);
       assert.equal(store.projects(other).length, 1);

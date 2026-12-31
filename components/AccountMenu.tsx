@@ -58,6 +58,6 @@ export function PetalTopUp({ readingId }: { readingId?: string }) {
     {(catalog?.packages || paidConfig.packages.map(item => packagePrice(item.id))).map((item) => <Link prefetch={false} key={item.id} href={`/recharge?package=${item.id}${readingId ? `&readingId=${encodeURIComponent(readingId)}` : ""}`} className={`${itemClass} justify-between`}>
       <span>{item.credits} 花瓣</span><span>¥{(item.amountCents / 100).toFixed(2)}</span>
     </Link>)}
-    <p className="border-t border-ink/8 px-3 py-3 text-xs leading-5 text-ink/45">1 花瓣解锁 1 次主解读，含 2 次追问。<br />{paidOnlineSiteEnabled ? "闲鱼购买充值码，返回本站兑换。" : "本地模拟支付，不产生真实扣款。"}</p>
+    <p className="border-t border-ink/8 px-3 py-3 text-xs leading-5 text-ink/45">普通深度解读每次 1 花瓣，含 2 次追问。<br />{paidOnlineSiteEnabled ? "闲鱼购买充值码，返回本站兑换。" : "本地模拟支付，不产生真实扣款。"}</p>
   </Dropdown>;
 }

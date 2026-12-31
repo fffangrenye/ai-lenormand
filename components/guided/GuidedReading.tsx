@@ -209,8 +209,7 @@ export function GuidedReading() {
               <button type="submit" className={primary} disabled={busy || !question.trim()} aria-describedby="guided-price"><Sparkles size={16} aria-hidden="true" />{busy ? "正在准备牌桌…" : "开始洋葱解牌"}</button>
               <div id="guided-price" className="mt-3">
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                  <span className="font-semibold text-[#6E2638]">测试期间限定 · {guidedPetalPrice.test} 花瓣 / 局</span>
-                  <span className="text-ink/60">常规价 <s>{guidedPetalPrice.regular} 花瓣</s></span>
+                  <span className="font-semibold text-[#6E2638]">{guidedPetalPrice.test} 花瓣 / 局</span>
                 </p>
                 <p className="mt-1 text-xs leading-5 text-ink/65">抽第一张时一次扣除，含九轮解读和最终汇总。</p>
                 {paidOnlineSiteEnabled && <p className="mt-1 text-xs leading-5 text-ink/65">必要的问题和解读会交给 DeepSeek 处理，进度保存在账号内。<Link href="/privacy" prefetch={false} className="ml-1 underline underline-offset-2">隐私政策</Link></p>}

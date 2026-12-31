@@ -190,6 +190,8 @@ export function logoutPaidSite() {
 export function paidReadingForSite(reading: PaidReading, email = getPaidSiteSession()?.email || ""): ReadingWithCards {
   return {
     id: reading.id, userEmail: email, projectId: reading.projectId || "", question: reading.question, choices: reading.choices || [],
+    ...(paidLocalSiteEnabled && reading.spread === "grand_tableau" ? { grandVersion: reading.result?.promptVersion } : {}),
+    ...(paidLocalSiteEnabled && reading.grandComparison ? { grandComparison: reading.grandComparison } : {}),
     spreadType: reading.spread, status: reading.state === "locked" ? "drawing" : reading.state,
     coreConclusion: reading.result?.conclusion || "", interpretation: reading.result ? [reading.result.interpretation, reading.result.advice?.trim() ? `行动建议\n${reading.result.advice}` : ""].filter(Boolean).join("\n\n") : "",
     timeWindow: typeof reading.result?.legacy?.sourceRecord.time_window==="string" ? reading.result.legacy.sourceRecord.time_window : null, uncertainty: reading.result?.uncertainty || "", interpretationSource: "ai",legacyRestored:reading.legacyRestored,

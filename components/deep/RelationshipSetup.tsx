@@ -8,8 +8,8 @@ const options: { value: RelationshipGender; label: string }[] = [
   { value: "woman", label: "女" }, { value: "man", label: "男" }, { value: "unspecified", label: "不指定" }
 ];
 
-export function RelationshipSetup({ question, initial, busy, error, onBack, onContinue }: {
-  question: string; initial?: RelationshipContext; busy: boolean; error: string;
+export function RelationshipSetup({ grand, question, initial, busy, error, onBack, onContinue }: {
+  grand?: boolean; question: string; initial?: RelationshipContext; busy: boolean; error: string;
   onBack: () => void; onContinue: (value: RelationshipContext) => void;
 }) {
   const [selfGender, setSelfGender] = useState<RelationshipGender | null>(initial?.selfGender ?? null);
@@ -17,12 +17,12 @@ export function RelationshipSetup({ question, initial, busy, error, onBack, onCo
   return <section className="mx-auto max-w-2xl px-1 pb-12 pt-5 sm:pb-20 sm:pt-8">
     <div className="flex items-center justify-between">
       <button type="button" disabled={busy} onClick={onBack} className="group inline-flex min-h-11 items-center gap-2 rounded-full pr-4 text-sm text-ink/55 transition-colors hover:text-[#6E2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2638] disabled:opacity-40"><ArrowLeft size={15} className="transition-transform motion-safe:group-hover:-translate-x-0.5" />返回</button>
-      <span className="text-[10px] tracking-[0.22em] text-[#6E2638]/50" aria-label="H 牌阵，双方信息">H · RELATIONSHIP</span>
+      <span className="text-[10px] tracking-[0.22em] text-[#6E2638]/50" aria-label={grand ? "大桌牌，人物信息" : "H 牌阵，双方信息"}>{grand ? "GRAND TABLEAU" : "H · RELATIONSHIP"}</span>
     </div>
     <header className="mx-auto mt-8 max-w-lg text-center sm:mt-12">
       <Flower2 size={27} strokeWidth={1} className="mx-auto text-[#6E2638]/65" aria-hidden="true" />
-      <h1 className="mt-5 font-serif text-[30px] leading-tight tracking-[0.04em] sm:text-[38px]">关于你们</h1>
-      <p className="mt-4 text-[15px] leading-7 text-ink/55">选择双方性别，也可以不指定。</p>
+      <h1 className="mt-5 font-serif text-[30px] leading-tight tracking-[0.04em] sm:text-[38px]">{grand ? "人物指示牌" : "关于你们"}</h1>
+      <p className="mt-4 text-[15px] leading-7 text-ink/55">{grand ? "性别仅用于辨认人物牌。没有特定对象时，对方可选「不指定」。" : "选择双方性别，也可以不指定。"}</p>
       <p className="mx-auto mt-6 max-w-md break-words text-[15px] leading-7 text-ink/75 sm:mt-7">{question}</p>
     </header>
     <form onSubmit={event => { event.preventDefault(); if (!busy && selfGender && otherGender) onContinue({ selfGender, otherGender }); }}>

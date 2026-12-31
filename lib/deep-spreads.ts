@@ -1,4 +1,6 @@
-export type DeepSpreadId = "three_card" | "five_card_linear" | "matrix_six" | "cross_five" | "choice_two" | "choice_three" | "h_seven" | "nine_grid";
+import { lenormandCards } from "./lenormand-cards";
+
+export type DeepSpreadId = "grand_tableau" | "three_card" | "five_card_linear" | "matrix_six" | "cross_five" | "choice_two" | "choice_three" | "h_seven" | "nine_grid";
 export type SpreadPosition = { label: string; row: number; col: number };
 export type SpreadPath = { label: string; indices: number[]; meaning: string };
 export type DeepSpread = {
@@ -31,6 +33,23 @@ export const deepSpreads: DeepSpread[] = [
     positions: [position("思想·过去",0,0),position("思想·当下",0,1),position("思想·趋势",0,2),position("现实·过去",1,0),position("核心主题",1,1),position("现实·趋势",1,2),position("基础·过去",2,0),position("基础·当下",2,1),position("基础·趋势",2,2)],
     paths: [path("思想与期待",[0,1,2],"思想层面的背景、当下与趋势"),path("现实表现",[3,4,5],"现实情况围绕中心展开"),path("深层基础",[6,7,8],"基础条件、负担和潜在影响"),path("过去背景",[0,3,6],"三层的过去背景"),path("当下焦点",[1,4,7],"三层的当下条件"),path("后续趋势",[2,5,8],"三层的条件性趋势"),path("对角线一",[0,4,8],"补充说明影响如何通过中心延伸"),path("对角线二",[6,4,2],"补充另一条影响路径")], rules: "第五张为中心，四角 1、3、7、9 提供背景；上中下横排分别读思想、现实、基础，左中右纵列读过去、当下、趋势。先核心和主线，再有选择地用对角线与镜像交叉核对，不把所有组合堆满正文，不强行预测精确时间。" }
 ];
+{
+  deepSpreads.push({
+    id: "grand_tableau", name: "大桌牌", subtitle: "三十六张 · 看清全局",
+    suitable: "适合看一段时间里的整体走向，从人、事和环境的联系中找出关键变化。",
+    example: "接下来三个月，我们重新联系后，关系会往哪里走？",
+    rows: 5, cols: 8,
+    positions: lenormandCards.map((house, i) => position(house.nameZh + "宫", Math.floor(i / 8), i % 8 + (i >= 32 ? 2 : 0))),
+    paths: [
+      path("四角", [0,7,24,31], "四张合看整体环境，无先后顺序"),
+      path("中心四牌", [11,12,19,20], "两行两列交叉看关键张力"),
+      path("底部四牌", [32,33,34,35], "从左到右连读，补充值得留意的走向")
+    ],
+    rules: "上方四排各八张，最下方四张居中。先看全局，再从人物牌或与问题相关的主题牌出发，结合邻牌与落宫，最后用底部四张补充趋势。"
+  });
+}
+export const maxDrawCount = Math.max(...deepSpreads.map(spread => spread.positions.length));
+export function usesPeople(id: string) { return id === "h_seven" || id === "grand_tableau"; }
 export function isDeepSpread(value: string): value is DeepSpreadId { return deepSpreads.some((spread) => spread.id === value); }
 export function getDeepSpread(id: string): DeepSpread { return deepSpreads.find((spread) => spread.id === id) || deepSpreads[0]; }
 export function positionLabels(spread: DeepSpread, choices: string[] = []) {

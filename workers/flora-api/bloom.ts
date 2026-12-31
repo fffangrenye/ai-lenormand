@@ -41,7 +41,7 @@ export const completionSql=`SELECT CASE WHEN l.kind='consume' THEN (SELECT r.rea
  FROM credit_ledger l INDEXED BY ledger_owner_created
  WHERE l.user_id=? AND l.created_at>=? AND l.created_at<? LIMIT 5001`;
 const eligible="p.deleted_at IS NULL AND p.state='completed'";
-export const readingSql=`SELECT p.id,p.created_at AS asked,p.spread,link.project_id,
+export const readingSql=`SELECT p.id,p.created_at AS asked,coalesce(p.spread_variant,p.spread) AS spread,link.project_id,
  CASE WHEN ${eligible} THEN p.cards_json END AS cards_json,
  CASE WHEN ${eligible} THEN p.question END AS question,
  CASE WHEN ${eligible} AND p.request_key LIKE 'legacy:supabase:%' THEN json_extract(p.result_json,'$.legacy.sourceRecord.status') END AS legacy,

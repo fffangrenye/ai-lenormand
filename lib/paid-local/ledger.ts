@@ -3,6 +3,8 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { lenormandCards } from "../lenormand-cards";
 import { projectMemoryLimit, projectMemoryLimitMessage } from "../project-memory";
 import { validGuestSlots } from "./guest-draw";
+import { readingPrice } from "../reading-price";
+import { maxDrawCount } from "../deep-spreads";
 import { normalizeRelationshipContext, type RelationshipContext } from "./relationship-context";
 import { getDeepSpread, isDeepSpread, positionLabels } from "../deep-spreads";
 import { loginGift, loginGiftActive } from "./login-gift";
@@ -20,6 +22,9 @@ import type { GuidedJsonRequest } from "../guided-reading/model";
 const readingTrashDurationMs = 30 * 24 * 60 * 60 * 1000;
 
 type Row = Record<string, string | number | null>;
+// Draw sessions have an unrestricted spread field. Completed/locked readings
+// can also carry the exact layout in spread_variant (see migration 16).
+function layoutOf(row: Row) { return (row.spread_variant || row.spread) as PaidSpread; }
 type ReadingRelations = { follows: Row[]; projectId?: string; completedAt?: string };
 
 export class PaidLedger {
@@ -337,8 +342,9 @@ export class PaidLedger {
       }
     }
     const items = selected.map(row => compact ? {
-      id: String(row.id), projectId: String(row.project_id || ""), question: String(row.question), spread: row.spread as PaidSpread,
+      id: String(row.id), projectId: String(row.project_id || ""), question: String(row.question), spread: layoutOf(row),
       state: row.state as PaidReading["state"], createdAt: String(row.created_at), completedAt: String(row.created_at),
+      ...(layoutOf(row) === "grand_tableau" ? { chargedPetals: Number(row.charged_petals ?? 1) } : {}),
       cards: [], result: null, followUps: [], legacyRestored: Boolean(row.is_legacy), followUpsRemaining: row.is_legacy ? 0 : Math.max(0, paidConfig.followUpsPerReading - Number(row.follow_count || 0))
     } : this.serialize(row, relations.get(String(row.id))));
     const last = selected.at(-1);
@@ -348,7 +354,7 @@ export class PaidLedger {
     const before = this.readCursor(cursor);
     if (!["all", "7", "30"].includes(days)) throw new LocalPaidError("INVALID_PERIOD", "请选择有效时间范围。");
     const since = days === "all" ? "" : new Date(this.clock() - Number(days) * 86400000).toISOString();
-    const rows = this.all("SELECT p.id,p.question,p.spread,p.state,p.created_at,l.project_id,json_type(p.result_json,'$.legacy')='object' is_legacy,(SELECT count(*) FROM paid_follow_ups f WHERE f.reading_id=p.id AND f.state IN ('reserved','completed')) follow_count FROM paid_readings p LEFT JOIN local_reading_projects l ON l.reading_id=p.id WHERE p.user_id=? AND p.state='completed'" + this.visibleReadingFilter("p.") + (since ? " AND p.created_at>=?" : "") + (before ? " AND (p.created_at,p.id)<(?,?)" : "") + " ORDER BY p.created_at DESC,p.id DESC LIMIT 21", userId, ...(since ? [since] : []), ...(before ? [before.time, before.id] : []));
+    const rows = this.all("SELECT p.id,p.question,p.spread,p.spread_variant,p.state,p.created_at,l.project_id,json_type(p.result_json,'$.legacy')='object' is_legacy,CASE WHEN coalesce(p.spread_variant,p.spread)='grand_tableau' THEN json_extract(p.result_json,'$.chargedPetals') END charged_petals,(SELECT count(*) FROM paid_follow_ups f WHERE f.reading_id=p.id AND f.state IN ('reserved','completed')) follow_count FROM paid_readings p LEFT JOIN local_reading_projects l ON l.reading_id=p.id WHERE p.user_id=? AND p.state='completed'" + this.visibleReadingFilter("p.") + (since ? " AND p.created_at>=?" : "") + (before ? " AND (p.created_at,p.id)<(?,?)" : "") + " ORDER BY p.created_at DESC,p.id DESC LIMIT 21", userId, ...(since ? [since] : []), ...(before ? [before.time, before.id] : []));
     return this.readingPage(rows, true);
   }
   summary(userId: string) {
@@ -393,7 +399,7 @@ export class PaidLedger {
     return {
       projectId: relations ? relations.projectId : this.one("SELECT project_id FROM local_reading_projects WHERE reading_id=?", row.id)?.project_id as string | undefined,
       ...(row.relationship_json && row.relationship_json !== "null" ? { relationship: JSON.parse(String(row.relationship_json)) as RelationshipContext } : {}),
-      id: String(row.id), question: String(row.question), choices: JSON.parse(String(row.choices_json || "[]")), spread: row.spread as PaidSpread,
+      id: String(row.id), question: String(row.question), choices: JSON.parse(String(row.choices_json || "[]")), spread: layoutOf(row),
       cards: JSON.parse(String(row.cards_json)) as PaidCard[], state: row.state as PaidReading["state"], createdAt: String(row.created_at),
       completedAt: row.state === "completed" ? String(legacy ? legacy.sourceRecord.completed_at || row.created_at : (relations ? relations.completedAt : this.completionTimes(String(row.user_id), [String(row.id)])[0]?.created_at) || row.created_at) : null,
       // Locked and generating records never contain a result or a prompt in their response.
@@ -477,7 +483,7 @@ export class PaidLedger {
       if (previous) {
         if (this.readingManagementEnabled && previous.deleted_at) throw new LocalPaidError("NOT_FOUND", "这条对话已移出项目记录。", 404);
         const previousProject = this.one("SELECT project_id FROM local_reading_projects WHERE reading_id=?", previous.id)?.project_id;
-        if (previous.question !== question || previous.spread !== input.spread || String(previous.choices_json || "[]") !== JSON.stringify(choices) || String(previous.relationship_json || "null") !== JSON.stringify(relationship ?? null) || (input.projectId && previousProject !== input.projectId)) throw new LocalPaidError("REQUEST_CONFLICT", "同一请求不能变更问题、牌阵或项目。", 409);
+        if (previous.question !== question || layoutOf(previous) !== input.spread || String(previous.choices_json || "[]") !== JSON.stringify(choices) || String(previous.relationship_json || "null") !== JSON.stringify(relationship ?? null) || (input.projectId && previousProject !== input.projectId)) throw new LocalPaidError("REQUEST_CONFLICT", "同一请求不能变更问题、牌阵或项目。", 409);
         return this.serialize(previous);
       }
       const count = this.one("SELECT count(*) as n FROM paid_readings WHERE user_id=? AND created_at>=?", userId, new Date(this.clock() - paidConfig.drawWindowMs).toISOString());
@@ -488,7 +494,8 @@ export class PaidLedger {
       const positions = positionLabels(spread, choices);
       for (let i = 0; i < positions.length; i++) cards.push(selected?.[i] || { ...pool.splice(randomInt(pool.length), 1)[0], position: positions[i] });
       const id = randomUUID();
-      this.run("INSERT INTO paid_readings(id,user_id,request_key,question,spread,cards_json,created_at,choices_json,relationship_json) VALUES (?,?,?,?,?,?,?,?,?)", id, userId, input.requestKey, question, input.spread, JSON.stringify(cards), this.now(), JSON.stringify(choices), JSON.stringify(relationship ?? null));
+      const grand = input.spread === "grand_tableau";
+      this.run("INSERT INTO paid_readings(id,user_id,request_key,question,spread,spread_variant,cards_json,created_at,choices_json,relationship_json) VALUES (?,?,?,?,?,?,?,?,?,?)", id, userId, input.requestKey, question, grand ? "nine_grid" : input.spread, grand ? input.spread : null, JSON.stringify(cards), this.now(), JSON.stringify(choices), JSON.stringify(relationship ?? null));
       if (reviewedContext) this.run("UPDATE paid_readings SET reviewed_context=? WHERE id=?", reviewedContext, id);
       if (input.projectId) {
         this.run("INSERT INTO local_reading_projects VALUES (?,?)", id, input.projectId);
@@ -540,7 +547,7 @@ export class PaidLedger {
     const positions = positionLabels(getDeepSpread(String(row.spread)), choices);
     return {
       ...(row.relationship_json && row.relationship_json !== "null" ? { relationship: JSON.parse(String(row.relationship_json)) as RelationshipContext } : {}),
-      id: String(row.id), projectId: String(row.project_id), question: String(row.question), spread: row.spread as PaidSpread, choices,
+      id: String(row.id), projectId: String(row.project_id), question: String(row.question), spread: layoutOf(row), choices,
       deck: deck.map(({ token }) => ({ token, picked: picked.includes(token) })),
       selectedTokens: picked,
       selected: picked.map((token, index) => ({ ...deck.find((entry) => entry.token === token)!.card, position: positions[index] })),
@@ -615,7 +622,7 @@ export class PaidLedger {
     this.run("UPDATE paid_draw_sessions SET state='abandoned' WHERE id=? AND state='picking'", id);
   }
   pickDrawCards(userId: string, id: string, tokens: unknown, expectedCount: number) {
-    if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > 9 || tokens.some(token => typeof token !== "string" || token.length > 80) || new Set(tokens).size !== tokens.length || !Number.isSafeInteger(expectedCount) || expectedCount < 0 || expectedCount > 9) throw new LocalPaidError("INVALID_CARDS", "请选择有效且不重复的牌。");
+    if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > maxDrawCount || tokens.some(token => typeof token !== "string" || token.length > 80) || new Set(tokens).size !== tokens.length || !Number.isSafeInteger(expectedCount) || expectedCount < 0 || expectedCount > maxDrawCount) throw new LocalPaidError("INVALID_CARDS", "请选择有效且不重复的牌。");
     return this.tx(() => {
       const row = this.drawSessionRow(userId, id), session = this.serializeDraw(row);
       const selected = JSON.parse(String(row.selected_json)) as string[];
@@ -645,15 +652,44 @@ export class PaidLedger {
     return this.tx(() => {
       const reading = this.owned(userId, readingId);
       if (reading.state === "completed" || reading.state === "generating") return { runId: null, reading: this.serialize(reading) };
-      const batch = this.one("SELECT * FROM credit_batches WHERE user_id=? AND quantity>reserved+consumed+revoked ORDER BY CASE WHEN source='purchase' THEN 1 ELSE 0 END,created_at,rowid LIMIT 1", userId);
-      if (!batch) throw new LocalPaidError("NO_CREDITS", "主解读次数不足，原牌面已保存。获得次数后可回来解锁。", 402);
+      const price = readingPrice(layoutOf(reading));
+      const batches = this.all("SELECT id,quantity-reserved-consumed-revoked AS available FROM credit_batches WHERE user_id=? AND quantity>reserved+consumed+revoked ORDER BY CASE WHEN source='purchase' THEN 1 ELSE 0 END,created_at,rowid LIMIT ?", userId, price);
+      const batch = batches[0];
+      if (!batch || batches.reduce((sum,b) => sum + Number(b.available), 0) < price)
+        throw new LocalPaidError("NO_CREDITS", `本次解读需要 ${price} 花瓣，原牌面已保存。补充后可回来解锁。`, 402);
       const runId = randomUUID();
-      this.run("UPDATE credit_batches SET reserved=reserved+1 WHERE id=?", batch.id);
+      let remaining = price;
+      for (let index = 0; index < batches.length; index++) {
+        const b = batches[index];
+        const amount = Math.min(remaining, Number(b.available));
+        this.run("UPDATE credit_batches SET reserved=reserved+? WHERE id=?", amount, b.id);
+        const suffix = index ? ":" + (index + 1) : "";
+        this.ledger(userId, String(b.id), "reserve:" + runId + suffix, "reserve", -amount, amount, 0, `预留${price > 1 ? "大桌牌" : "主解读"} ${amount} 花瓣`);
+        remaining -= amount;
+        if (!remaining) break;
+      }
       this.run("INSERT INTO reading_runs VALUES (?,?,?,?,?,?)", runId, readingId, batch.id, "reserved", this.clock() + paidConfig.reservationLeaseMs, this.now());
       this.run("UPDATE paid_readings SET state='generating',active_run=? WHERE id=?", runId, readingId);
-      this.ledger(userId, String(batch.id), `reserve:${runId}`, "reserve", -1, 1, 0, "预留主解读 1 次");
       return { runId, reading: this.serialize(this.owned(userId, readingId)) };
     });
+  }
+  // Settle the original reservation, even if a different price now applies.
+  // The first event retains the historical key used by reading history.
+  private settleReservation(userId: string, run: Row, spread: string, consume: boolean, reason = "") {
+    const parts = spread === "grand_tableau"
+      ? this.all("SELECT batch_id,reserved_delta,event_key FROM credit_ledger WHERE user_id=? AND kind='reserve' AND event_key IN (?,?,?)",
+          userId, "reserve:" + run.id, "reserve:" + run.id + ":2", "reserve:" + run.id + ":3")
+      : [{ batch_id: run.batch_id, reserved_delta: 1, event_key: "reserve:" + run.id }];
+    if (!parts.some(part => part.batch_id === run.batch_id)) throw new LocalPaidError("INVALID_RESERVATION", "预留记录异常。", 409);
+    for (const part of parts) {
+      const amount = Number(part.reserved_delta);
+      const used = consume ? amount : 0;
+      this.run("UPDATE credit_batches SET reserved=reserved-?,consumed=consumed+? WHERE id=? AND user_id=?", amount, used, part.batch_id, userId);
+      const kind = consume ? "consume" : "release";
+      this.ledger(userId, String(part.batch_id), kind + String(part.event_key).slice(7), kind, amount - used, -amount, used,
+        consume ? `${spread === "grand_tableau" ? "大桌牌" : "主解读"}已保存，使用 ${amount} 花瓣` : reason);
+    }
+    return parts.reduce((sum,part) => sum + Number(part.reserved_delta), 0);
   }
   completeReading(userId: string, readingId: string, runId: string, result: PaidResult) {
     return this.tx(() => {
@@ -662,10 +698,10 @@ export class PaidLedger {
       if (reading.state === "completed" && run?.state === "completed") return this.serialize(reading);
       if (!run || run.state !== "reserved" || reading.active_run !== runId || Number(run.lease_until) <= this.clock()) throw new LocalPaidError("STALE_RUN", "本次任务已到期，请刷新原记录后重试。", 409);
       if (!result.conclusion?.trim() || !result.interpretation?.trim()) throw new LocalPaidError("INVALID_RESULT", "解读结果不完整。", 503);
-      this.run("UPDATE paid_readings SET state='completed',result_json=?,active_run=NULL WHERE id=?", JSON.stringify(result), readingId);
+      const chargedPetals = this.settleReservation(userId, run, layoutOf(reading), true);
+      const saved = layoutOf(reading) === "grand_tableau" ? { ...result, chargedPetals } : result;
+      this.run("UPDATE paid_readings SET state='completed',result_json=?,active_run=NULL WHERE id=?", JSON.stringify(saved), readingId);
       this.run("UPDATE reading_runs SET state='completed' WHERE id=?", runId);
-      this.run("UPDATE credit_batches SET reserved=reserved-1,consumed=consumed+1 WHERE id=?", run.batch_id);
-      this.ledger(userId, String(run.batch_id), `consume:${runId}`, "consume", 0, -1, 1, "主解读已保存，使用 1 次");
       return this.serialize(this.owned(userId, readingId));
     });
   }
@@ -674,14 +710,13 @@ export class PaidLedger {
       const reading = this.owned(userId, readingId);
       const run = this.one("SELECT * FROM reading_runs WHERE id=? AND reading_id=?", runId, readingId);
       if (!run || run.state !== "reserved" || reading.active_run !== runId || reading.state === "completed") return;
-      this.releaseRun(userId, readingId, run, reason);
+      this.releaseRun(userId, readingId, run, reason, layoutOf(reading));
     });
   }
-  protected releaseRun(userId: string, readingId: string, run: Row, reason: string) {
+  protected releaseRun(userId: string, readingId: string, run: Row, reason: string, spread: string) {
     this.run("UPDATE reading_runs SET state='released' WHERE id=?", run.id);
     this.run("UPDATE paid_readings SET state='failed',active_run=NULL WHERE id=? AND active_run=?", readingId, run.id);
-    this.run("UPDATE credit_batches SET reserved=reserved-1 WHERE id=?", run.batch_id);
-    this.ledger(userId, String(run.batch_id), `release:${run.id}`, "release", 1, -1, 0, reason);
+    this.settleReservation(userId, run, spread, false, reason);
     this.adjustTrialCredits(userId);
   }
   recoverExpired(userId: string) {
@@ -689,7 +724,7 @@ export class PaidLedger {
       // CROSS JOIN keeps the tiny expired-task index first, instead of scanning
       // every historical reading belonging to the account just to show a balance.
       for (const run of this.all("SELECT r.* FROM reading_runs r CROSS JOIN paid_readings p ON p.id=r.reading_id WHERE p.user_id=? AND r.state='reserved' AND r.lease_until<=?", userId, this.clock())) {
-        this.releaseRun(userId, String(run.reading_id), run, "任务超时，自动释放预留");
+        this.releaseRun(userId, String(run.reading_id), run, "任务超时，自动释放预留", layoutOf(this.owned(userId, String(run.reading_id), true)));
       }
       for (const follow of this.all("SELECT f.id FROM paid_follow_ups f CROSS JOIN paid_readings p ON p.id=f.reading_id WHERE f.state='reserved' AND f.lease_until<=? AND p.user_id=?", this.clock(), userId)) this.run("UPDATE paid_follow_ups SET state='released' WHERE id=? AND state='reserved'", follow.id);
       this.adjustTrialCredits(userId);

@@ -5,6 +5,7 @@ import { createCloudProvider } from "../../lib/paid-local/cloud-provider";
 import { reserveReviewedReading, reserveReviewedFollowUp, startReviewedDraw } from "../../lib/paid-local/reviewed-reading";
 import { getGuestReview, issueGuestReview } from "../../lib/paid-local/reviewed-draw";
 import { readingReviewMigration } from "../../lib/paid-local/reading-review-migration";
+import { grandMigration } from "../../lib/paid-local/grand-migration";
 import { relationshipMigration } from "../../lib/paid-local/relationship-migration";
 import { normalizeRelationshipContext } from "../../lib/paid-local/relationship-context";
 import { LocalPaidError, isLocalPaidError } from "../../lib/paid-local/guard";
@@ -121,6 +122,7 @@ export class FloraLedger {
     if(!sql.exec("SELECT version FROM local_schema_versions WHERE version=11").toArray().length)ctx.storage.transactionSync(()=>sql.exec(readingTrashMigration));
     if(!sql.exec("SELECT version FROM local_schema_versions WHERE version=12").toArray().length)ctx.storage.transactionSync(()=>sql.exec(readingReviewMigration));
     if(!sql.exec("SELECT version FROM local_schema_versions WHERE version=15").toArray().length)ctx.storage.transactionSync(()=>sql.exec(relationshipMigration));
+    if(!sql.exec("SELECT version FROM local_schema_versions WHERE version=16").toArray().length)ctx.storage.transactionSync(()=>sql.exec(grandMigration));
     ensureTelemetrySchema(sql);
     const execute=measuredSql(sql);
     const db={prepare:(query:string)=>({all:(...args:unknown[])=>execute(query,...args),get:(...args:unknown[])=>execute(query,...args)[0],run:(...args:unknown[])=>{execute(query,...args);return{};}}),exec:(query:string)=>execute(query),close:()=>{}};

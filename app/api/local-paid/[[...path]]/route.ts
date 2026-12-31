@@ -5,6 +5,8 @@ import { getPaidLocalStore } from "@/lib/paid-local/store";
 import { generatePaidMain, generatePaidFollowUp, reviewPaidQuestion } from "@/lib/paid-local/provider";
 import { reserveReviewedReading, reserveReviewedFollowUp, startReviewedDraw } from "@/lib/paid-local/reviewed-reading";
 import { getGuestReview, issueGuestReview } from "@/lib/paid-local/reviewed-draw";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
 import type { SimulationMode } from "@/lib/paid-local/payment-store";
@@ -26,7 +28,22 @@ type Context = { params: Promise<{ path?: string[] }> };
 const json = (value: unknown, status = 200) => NextResponse.json(value, { status, headers: { "Cache-Control": "no-store" } });
 // Keep unrevealed cards on the server even when a browser inspects responses.
 const revealPreview = process.env.NEXT_PUBLIC_PAID_LOCAL_REVEAL_PREVIEW === "1";
-const visibleReading = (reading: PaidReading) => revealPreview ? hideLockedReadingCards(reading) : reading;
+// Attach a saved second opinion only to an already authorized, completed local reading.
+function visibleReading(reading: PaidReading): PaidReading {
+  const visible = revealPreview ? hideLockedReadingCards(reading) : reading;
+  if (process.env.NEXT_PUBLIC_GRAND_TABLEAU_PREVIEW !== "1" || reading.spread !== "grand_tableau"
+    || reading.state !== "completed" || !reading.result || !/^[a-f0-9-]{36}$/i.test(reading.id)) return visible;
+  const file = path.resolve(".local-paid", "grand-" + reading.id + "-v13.json");
+  if (!existsSync(file)) return visible;
+  try {
+    const { id, after } = JSON.parse(readFileSync(file, "utf8"));
+    if (id === reading.id && after?.promptVersion === "grand-local-v1.3" &&
+        ["conclusion","interpretation","advice","uncertainty"].every(key => typeof after[key] === "string")) {
+      return { ...visible, grandComparison: after };
+    }
+  } catch { /* A missing or incomplete comparison must never hide the original reading. */ }
+  return visible;
+}
 const visibleOverview = (overview: PaidOverview) => revealPreview ? { ...overview, readings: overview.readings.map(visibleReading) } : overview;
 const visibleDraw = (session: PaidDrawSession | null) => revealPreview ? hideSelectedCards(session) : session;
 function failure(error: unknown) {

@@ -68,6 +68,8 @@ export type DeepReadingCard = {
 };
 
 export type ReadingWithCards = DeepReading & {
+  grandVersion?: string;
+  grandComparison?: import("./paid-local/types").PaidResult;
   cards: DeepReadingCard[];
   choices?: string[];
 };

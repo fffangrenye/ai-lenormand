@@ -1,3 +1,4 @@
+import { grandMigration } from "../paid-local/grand-migration";
 import { relationshipMigration } from "../paid-local/relationship-migration";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ import floraApi, { FloraLedger } from "../../workers/flora-api/index";
 import { measuredSql } from "../../workers/flora-api/sql-cost";
 
 function fixture() {
-  const db = new DatabaseSync(":memory:"); db.exec(schema); db.exec(costIndexes); db.exec(relationshipMigration);
+  const db = new DatabaseSync(":memory:"); db.exec(schema); db.exec(costIndexes); db.exec(relationshipMigration);db.exec(grandMigration);
   const statements: string[] = [];
   const proxy = {prepare(query: string) { statements.push(query); return db.prepare(query); }} as DatabaseSync;
   const tx = <T>(work: () => T) => { db.exec("BEGIN"); try {const value=work();db.exec("COMMIT");return value;}catch(error){db.exec("ROLLBACK");throw error;} };
@@ -165,7 +166,7 @@ test("production ledger routes return bounded data, cache admin reports and keep
   const db=new DatabaseSync(":memory:");let queries=0;
   const sql={exec(query:string,...args:unknown[]){queries++;const stmt=db.prepare(query);return{toArray(){return stmt.all(...args as []) as Record<string,unknown>[];}};}};
   // Durable Object exec accepts several schema statements, unlike prepare.
-  const adapter={exec(query:string,...args:unknown[]){if(query.includes("CREATE TABLE")||query.includes("CREATE INDEX")){queries++;db.exec(query);return{toArray:()=>[]};}return sql.exec(query,...args);}};
+  const adapter={exec(query:string,...args:unknown[]){if(query.includes("CREATE TABLE")||query.includes("CREATE INDEX")||query.includes("ALTER TABLE")){queries++;db.exec(query);return{toArray:()=>[]};}return sql.exec(query,...args);}};
   const storage={sql:adapter,transactionSync:<T>(work:()=>T)=>{db.exec("BEGIN");try{const v=work();db.exec("COMMIT");return v;}catch(e){db.exec("ROLLBACK");throw e;}}};
   const env={CODE_SIGNING_KEY:"test-key".repeat(10),ADMIN_EMAILS:"admin@example.invalid"};
   const ledger=new FloraLedger({storage} as never,env as never);

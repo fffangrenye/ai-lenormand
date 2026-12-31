@@ -1,3 +1,4 @@
+import { grandMigration } from "../paid-local/grand-migration";
 import {questionWords} from "../bloom/words";
 import {test} from "node:test";
 import assert from "node:assert/strict";
@@ -54,7 +55,7 @@ test("empty, unclassified, daily only, late registration and invalid card sets",
 });
 test("indexed reads, restored history status and privacy",async()=>{
   const db=new DatabaseSync(":memory:");
-  db.exec(schema+costIndexes+readingTrashMigration);
+  db.exec(schema+costIndexes+readingTrashMigration+grandMigration);
   const q=(sql:string,...args:unknown[])=>db.prepare(sql).all(...args as string[]);
   for(const sql of [readingSql,projectSql(1),projectSql(90),followSql(1),followSql(90),completionSql,dailySql]){
     const plan=q("EXPLAIN QUERY PLAN "+sql,...Array(sql.split("?").length-1).fill("x")).map(r=>String(r.detail)).join(" ");
@@ -76,7 +77,7 @@ test("indexed reads, restored history status and privacy",async()=>{
 });
 test("batched projects and follows preserve visibility, cross-year dates and size guards",()=>{
   const db=new DatabaseSync(":memory:");
-  db.exec(schema+costIndexes+readingTrashMigration);
+  db.exec(schema+costIndexes+readingTrashMigration+grandMigration);
   const q=(sql:string,...args:unknown[])=>db.prepare(sql).all(...args as string[]);
   for(const owner of ["a","b"])q("INSERT INTO local_users VALUES(?,?,'new',?)",owner,owner,at);
   q("INSERT INTO credit_batches(id,user_id,source,event_key,quantity,created_at) VALUES('c','a','test','seed',5000,?)",at);
@@ -154,7 +155,7 @@ test("question cloud counts each phrase once per eligible prompt and never retur
 });
 test("400 distinct successful reports, persisted claims, midnight and campaign boundaries", async()=>{
   const db=new DatabaseSync(":memory:");
-  db.exec(schema+costIndexes+readingTrashMigration);
+  db.exec(schema+costIndexes+readingTrashMigration+grandMigration);
   let historyReads=0;
   const storage={
     transactionSync<T>(fn:()=>T){db.exec("BEGIN");try{const r=fn();db.exec("COMMIT");return r}catch(e){db.exec("ROLLBACK");throw e}},

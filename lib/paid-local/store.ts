@@ -12,6 +12,7 @@ import { relationshipMigration } from "./relationship-migration";
 import { requestGuidedPreviewJson } from "./provider";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
+import { grandMigration } from "./grand-migration";
 import { PaidLedger } from "./ledger";
 
 export class PaidLocalStore extends PaidLedger {
@@ -59,6 +60,7 @@ export class PaidLocalStore extends PaidLedger {
     this.tx(() => {
       if (!this.one("SELECT version FROM local_schema_versions WHERE version=12")) this.db.exec(readingReviewMigration);
       if (!this.one("SELECT version FROM local_schema_versions WHERE version=15")) this.db.exec(relationshipMigration);
+      if (!this.one("SELECT version FROM local_schema_versions WHERE version=16")) this.db.exec(grandMigration);
       for (const user of this.all("SELECT id FROM local_users")) this.adjustTrialCredits(String(user.id));
     });
   }
@@ -120,6 +122,6 @@ export class PaidLocalStore extends PaidLedger {
 const stores = globalThis as typeof globalThis & { paidLocalStore?: { filename: string; store: PaidLocalStore } };
 export function getPaidLocalStore() {
   const filename = assertLocalEnvironment();
-  if (!stores.paidLocalStore || stores.paidLocalStore.filename !== filename) stores.paidLocalStore = { filename, store: new PaidLocalStore(filename) };
+  if (!stores.paidLocalStore || stores.paidLocalStore.filename !== filename || !(stores.paidLocalStore.store instanceof PaidLocalStore)) stores.paidLocalStore = { filename, store: new PaidLocalStore(filename) };
   return stores.paidLocalStore.store;
 }

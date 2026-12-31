@@ -4,9 +4,12 @@ import { getDeepSpread, positionLabels } from "@/lib/deep-spreads";
 import { getLenormandCardImagePath } from "@/lib/lenormand-cards";
 import { QuietCardBack } from "@/components/QuietCardBack";
 
-type DisplayCard = { number?: number; cardNumber?: number; slug?: string; cardSlug?: string; nameZh: string; nameEn: string; position: string };
+import { GrandTableauLayout } from "./GrandTableauLayout";
+
+export type DisplayCard = { number?: number; cardNumber?: number; slug?: string; cardSlug?: string; nameZh: string; nameEn: string; position: string };
 export function SpreadLayout({ spreadId, cards = [], choices = [], pendingCount = 0, miniature = false, compact = false }: { spreadId: string; cards?: DisplayCard[]; choices?: string[]; pendingCount?: number; miniature?: boolean; compact?: boolean }) {
   const spread = getDeepSpread(spreadId);
+  if (spread.id === "grand_tableau") return <GrandTableauLayout cards={cards} pendingCount={pendingCount} miniature={miniature} compact={compact} />;
   const labels = positionLabels(spread, choices);
   return <div className={`mx-auto grid w-full ${miniature ? "max-w-[100px] gap-1" : spread.rows === 1 ? "max-w-[560px] gap-2 sm:gap-3" : compact ? "max-w-[220px] gap-x-3 gap-y-2 sm:max-w-[300px]" : "max-w-[340px] gap-x-3 gap-y-2"}`}
     style={{ gridTemplateColumns: `repeat(${spread.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${spread.rows}, auto)` }} aria-label={`${spread.name}牌位布局`}>

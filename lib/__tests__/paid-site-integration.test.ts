@@ -35,6 +35,8 @@ test("the original site project-store uses isolated paid APIs end to end", async
   };
   try {
     // Load only after enabling the public build flag, just as the local launcher does.
+    // The full suite loads project-store in other build modes before this test.
+    for (const id of ["../paid-local/site-bridge","../project-store"]) delete require.cache[require.resolve(id)];
     const bridge = require("../paid-local/site-bridge") as typeof import("../paid-local/site-bridge");
     const site = require("../project-store") as typeof import("../project-store");
     const draft = { id: randomUUID(), question: "游客选牌保留的问题", spread: "choice_two" as const, choices: ["选项 A", "选项 B"], slots: [17, 3, 10, 2, 35, 12] };

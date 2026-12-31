@@ -3,7 +3,8 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 const root = path.resolve(__dirname, "..");
-const guidedPreview = process.argv.includes("--guided-preview");
+const grandPreview = process.argv.includes("--grand-preview");
+const guidedPreview = grandPreview || process.argv.includes("--guided-preview");
 const safetyReviewPreview = process.argv.includes("--safety-review-preview");
 const conversationPreview = guidedPreview || safetyReviewPreview || process.argv.includes("--conversation-preview");
 const revealPreview = conversationPreview || process.argv.includes("--reveal-preview");
@@ -22,7 +23,8 @@ for (const key of Object.keys(env)) {
 Object.assign(env, {
   NODE_ENV: "development", PAID_LOCAL_MODE: "1", NEXT_PUBLIC_PAID_LOCAL_MODE: "1", PAID_LOCAL_MODEL: aiEnabled ? "deepseek" : "mock",
   PAID_LOCAL_AI_KEY: aiKey, PAID_LOCAL_AI_MODEL: aiModel, NEXT_PUBLIC_PAID_LOCAL_AI: aiEnabled ? "1" : "0",
-  PAID_LOCAL_DB: path.join(root, ".local-paid", safetyReviewPreview ? "safety-review-preview.sqlite" : conversationPreview ? "conversation-preview.sqlite" : revealPreview ? "reveal-preview.sqlite" : "v1.sqlite"),
+  NEXT_PUBLIC_GRAND_TABLEAU_PREVIEW: grandPreview ? "1" : "0",
+  PAID_LOCAL_DB: path.join(root, ".local-paid", grandPreview ? "grand-preview.sqlite" : safetyReviewPreview ? "safety-review-preview.sqlite" : conversationPreview ? "conversation-preview.sqlite" : revealPreview ? "reveal-preview.sqlite" : "v1.sqlite"),
   NEXT_PUBLIC_PAID_LOCAL_CONVERSATION_PREVIEW: conversationPreview ? "1" : "0",
   NEXT_PUBLIC_FLORA_GUIDED_PREVIEW: guidedPreview ? "1" : "0",
   NEXT_PUBLIC_PAID_LOCAL_REVEAL_PREVIEW: revealPreview ? "1" : "0",

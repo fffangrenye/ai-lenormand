@@ -12,7 +12,10 @@ function rollbackTarget(bin,config){
  return{deploymentId:current.id,createdAt:current.created_on,versions:current.versions.map(v=>({version:v.version_id,percentage:v.percentage}))};
 }
 function clean(){if(git('status','--porcelain'))throw Error('Commit all source changes before release.');}
-function preflight(){clean();const commit=git('rev-parse','HEAD'),branch=git('branch','--show-current');if(!branch)throw Error('Release requires a named branch.');const remote=git('-c','http.sslBackend=openssl','ls-remote','origin','refs/heads/'+branch).split(/\s/)[0];if(remote!==commit)throw Error('Push this exact commit to origin before release.');run(process.execPath,['scripts/scan-source-secrets.cjs']);return{commit,branch};}
+function preflight(){clean();
+ const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync('lib/paid-local/grand-instructions.private.ts')).digest('hex');
+ if(digest!=='23386ab517a0de3f1197b9a0aaab76eec20d7e8b470ff1afdf1903bce8b802ab')throw Error('Unexpected private Grand Tableau instructions. Check the release copy.');
+ const commit=git('rev-parse','HEAD'),branch=git('branch','--show-current');if(!branch)throw Error('Release requires a named branch.');const remote=git('-c','http.sslBackend=openssl','ls-remote','origin','refs/heads/'+branch).split(/\s/)[0];if(remote!==commit)throw Error('Push this exact commit to origin before release.');run(process.execPath,['scripts/scan-source-secrets.cjs']);return{commit,branch};}
 try{
  const args=process.argv.slice(2),target=args[1];
  if(args.length && !(args.length===2&&args[0]==='--deploy'&&['site','api','canonical'].includes(target)))throw Error('Usage: node scripts/release-production.cjs [--deploy site|api|canonical]');

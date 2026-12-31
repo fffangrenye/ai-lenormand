@@ -1,4 +1,4 @@
-import { getDeepSpread, isDeepSpread, type DeepSpreadId } from "../deep-spreads";
+import { usesPeople, getDeepSpread, isDeepSpread, type DeepSpreadId } from "../deep-spreads";
 import { lenormandCards } from "../lenormand-cards";
 import type { RelationshipContext } from "./relationship-context";
 
@@ -42,7 +42,8 @@ export function readGuestDraw(id: string): GuestDraw | null {
       || draft.choices.some(choice => typeof choice !== "string" || choice.length > 80)
       || !validGuestSlots(draft.slots, draft.spread)
       || (draft.approval !== undefined && (typeof draft.approval !== "string" || !/^\d{13}\.[a-f0-9]{64}$/.test(draft.approval)))) return null;
-    if (draft.relationship !== undefined && (draft.spread !== "h_seven" || !draft.relationship
+    if (draft.spread === "grand_tableau" && !draft.relationship) return null;
+    if (draft.relationship !== undefined && (!usesPeople(draft.spread) || !draft.relationship
       || !["woman", "man", "unspecified"].includes(draft.relationship.selfGender)
       || !["woman", "man", "unspecified"].includes(draft.relationship.otherGender))) return null;
     return draft;

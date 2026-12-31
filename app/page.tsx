@@ -6,7 +6,8 @@ import { QuietCardBack } from "@/components/QuietCardBack";
 import { BloomEntry } from "@/components/BloomEntry";
 import { TodayCheckIn } from "@/components/TodayCheckIn";
 import { HomeEntryArt } from "@/components/HomeEntryArt";
-import { guidedHomeDescription, guidedReadingTitle } from "@/lib/guided-reading/details";
+import { GrandAnnouncement } from "@/components/GrandAnnouncement";
+import { guidedHomeDescription } from "@/lib/guided-reading/details";
 import { useState } from "react";
 import { motion } from "framer-motion";
 
@@ -31,16 +32,16 @@ const cards: HomeCard[] = [
     titleEn: "Daily Fortune",
     titleZh: "每日运势",
     href: "/daily",
-    description: "为今天留一个思考的角度", number: "01", kind: "daily", color: "#65736A",
+    description: "为今天留一个思考的角度", number: "02", kind: "daily", color: "#65736A",
     idleX: -36,
     idleY: 12,
     idleRotate: -8
   },
   {
     titleEn: "Yes or No",
-    titleZh: "是或否",
+    titleZh: "是与否",
     href: "/yes-no",
-    description: "对你的选择，快速思考一下", number: "02", kind: "choice", color: "#A16F63",
+    description: "对你的选择，快速思考一下", number: "03", kind: "choice", color: "#A16F63",
     idleX: 0,
     idleY: -8,
     idleRotate: 0
@@ -49,7 +50,7 @@ const cards: HomeCard[] = [
     titleEn: "Deep Reading",
     titleZh: "深度解读",
     href: "/deep",
-    description: "一起梳理复杂的故事", number: "03", kind: "deep", color: "#617179",
+    description: "一起梳理复杂的故事", number: "01", kind: "deep", color: "#617179",
     idleX: 36,
     idleY: 12,
     idleRotate: 8
@@ -57,9 +58,10 @@ const cards: HomeCard[] = [
 ];
 
 const guidedPreview = process.env.NEXT_PUBLIC_FLORA_GUIDED_PREVIEW === "1" || process.env.NEXT_PUBLIC_PAID_ONLINE_MODE === "1";
-const featureCards: HomeCard[] = guidedPreview ? [{
+const orderedCards = [cards[2], cards[0], cards[1]];
+const featureCards: HomeCard[] = guidedPreview ? [...orderedCards, {
   titleEn: "Onion Reading",
-  titleZh: guidedReadingTitle,
+  titleZh: "洋葱模式",
   href: "/guided",
   description: guidedHomeDescription,
   number: "04",
@@ -68,7 +70,7 @@ const featureCards: HomeCard[] = guidedPreview ? [{
   idleX: 0,
   idleY: 0,
   idleRotate: 0,
-}, ...cards] : cards;
+}] : orderedCards;
 
 function PaperTexture() {
   return (
@@ -109,10 +111,10 @@ function CardFront({ card, active }: { card: HomeCard; active: boolean }) {
       style={{ color: card.color }}
     >
       <span className="absolute left-4 top-3 font-serif text-[9px] tracking-[0.16em] opacity-45">{card.number}</span>
-      {card.kind === "guided" && (
+      {card.kind === "deep" && (
         <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center">
-          <span aria-hidden="true" className="absolute inset-0 rounded-[70%_45%_68%_50%] bg-[#EDE3F1] ring-1 ring-inset ring-[#715A80]/20 [transform:rotate(-16deg)]" />
-          <span className="relative text-[11px] font-semibold leading-none text-[#654A73]">新</span>
+          <span aria-hidden="true" className="absolute inset-0 rounded-[70%_45%_68%_50%] bg-[#f4e2da] ring-1 ring-inset ring-[#a6605e]/20 [transform:rotate(-16deg)]" />
+          <span className="relative text-[11px] font-semibold leading-none text-[#883f44]">新</span>
         </span>
       )}
       <div className="mt-5 h-[88px] w-[88px] sm:h-[102px] sm:w-[102px] shrink-0"><HomeEntryArt kind={card.kind} /></div>
@@ -126,6 +128,7 @@ export default function HomePage() {
 
   return (
     <main className={`min-h-dvh bg-paper text-ink ${drawn ? "overflow-hidden" : "overflow-hidden"}`}>
+      {(process.env.NEXT_PUBLIC_PAID_ONLINE_MODE === "1" || process.env.NEXT_PUBLIC_GRAND_TABLEAU_PREVIEW === "1") && <GrandAnnouncement />}
       <section className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-5 pb-5 sm:px-8">
         <FloraHeader><TodayCheckIn /></FloraHeader>
         <BloomEntry />
@@ -179,7 +182,7 @@ export default function HomePage() {
               {featureCards.map((card, index) => (
                 <motion.div
                   key={card.titleEn}
-                  className={`${homeCardSizeClass} shrink-0 [perspective:1000px] ${card.kind === "guided" ? "sm:col-start-2 sm:row-start-1" : guidedPreview ? "sm:row-start-2" : ""}`}
+                  className={`${homeCardSizeClass} shrink-0 [perspective:1000px] ${card.kind === "deep" ? "sm:col-start-2 sm:row-start-1" : guidedPreview ? "sm:row-start-2" : ""}`}
                   initial={false}
                   animate={
                     drawn

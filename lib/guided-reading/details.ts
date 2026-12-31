@@ -3,7 +3,7 @@ export const guidedHomeDescription = "边抽边解，层层深入，像真人解
 export const guidedReadingDescription = "把一个主问题拆成九个小问题，边抽边解读";
 export const guidedCardCount = 9;
 export const guidedPlanVersion = 7;
-export const guidedPetalPrice = { regular: 5, test: 3 } as const;
+export const guidedPetalPrice = { regular: 5, test: 5 } as const;
 
 export type GuidedMode = "analysis" | "exploration";
 export const guidedModeLabels: Record<GuidedMode, string> = { analysis: "层层分析", exploration: "主题探索" };

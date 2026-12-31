@@ -13,6 +13,8 @@ export type PaidSpread = DeepSpreadId;
 export type PaidCard = { number: number; slug: string; nameEn: string; nameZh: string; position: string };
 export type PaidResult = { conclusion: string; interpretation: string; uncertainty: string; advice: string; model: string; promptVersion: string; legacy?:{sourceRecord:Record<string,unknown>;sourceCards:Record<string,unknown>[];messages:{id:string;role:"user"|"assistant";content:string;created_at:string}[]} };
 export type PaidReading = {
+  chargedPetals?: number;
+  grandComparison?: PaidResult;
   relationship?: RelationshipContext;
   projectId?: string; choices?: string[];
   id: string; question: string; spread: PaidSpread; cards: PaidCard[];

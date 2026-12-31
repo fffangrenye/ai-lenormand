@@ -1,5 +1,7 @@
 "use client";
 
+import { readingPrice } from "@/lib/reading-price";
+
 import { replaceSiteRoute } from "@/lib/public-routes";
 
 import Link from "@/components/SiteLink";
@@ -616,9 +618,15 @@ function QuotaNotice({ quota, message, readingId }: { quota: DeepQuota | null; m
 }
 
 function ReadingChapter({ reading, onUnlock, unlocking = false, actions }: { reading: ReadingWithCards; onUnlock?: () => Promise<void>; unlocking?: boolean; actions?: ReactNode }) {
+  const petals = readingPrice(reading.spreadType);
   const cardsLocked = paidRevealConfirmationEnabled && reading.status !== "completed";
   const spread = getDeepSpread(reading.spreadType);
-  const paragraphs = reading.interpretation.split("\n\n").filter(Boolean);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const comparison = reading.grandComparison;
+  const expanded = showOriginal ? undefined : comparison;
+  const interpretation = expanded ? [expanded.interpretation, "行动建议\n" + expanded.advice].join("\n\n") : reading.interpretation;
+  const uncertainty = expanded?.uncertainty ?? reading.uncertainty;
+  const paragraphs = interpretation.split("\n\n").filter(Boolean);
   const [copyState, setCopyState] = useState<"idle" | "current" | "recent" | "failed">("idle");
   const [unlockError, setUnlockError] = useState("");
   const isVerifiedRuleReading = reading.interpretationSource === "rule_engine" && Boolean(reading.ruleEngineVersion) && Boolean(reading.ruleEngineResult);
@@ -679,6 +687,18 @@ function ReadingChapter({ reading, onUnlock, unlocking = false, actions }: { rea
         <SpreadLayout spreadId={spread.id} cards={cardsLocked ? [] : reading.cards} pendingCount={cardsLocked ? spread.positions.length : 0} choices={reading.choices} />
       </div>
 
+      {reading.grandVersion && !cardsLocked && <p className="mt-4 text-center text-xs text-ink/50">大桌牌 · 本地试读 {(expanded?.promptVersion || reading.grandVersion).replace(/^grand-local-/, "")}</p>}
+      {comparison && !cardsLocked && <div className="mx-auto mt-7 max-w-md text-center">
+        <div role="group" aria-label="对比同一副牌的解读" className="grid grid-cols-2 gap-1 rounded-full bg-[#6E2638]/[0.055] p-1">
+          {[false,true].map(original => <button key={String(original)} type="button" aria-pressed={showOriginal === original}
+            onClick={() => setShowOriginal(original)}
+            className={`min-h-11 rounded-full px-3 text-sm transition-colors ${showOriginal === original ? "bg-[#6E2638] text-[#FFF9F2] shadow-sm" : "text-ink/65 hover:bg-white/60"}`}>
+            {original ? "原版解读" : "详细解读"}
+          </button>)}
+        </div>
+        <p className="mt-3 text-xs leading-6 text-ink/50">同一问题 · 同一副牌 · 切换不消耗花瓣</p>
+      </div>}
+
       {!cardsLocked && <section className="mt-8 rounded-[22px] bg-[#6E2638]/[0.035] px-5 py-6 sm:px-6">
         <p className="deep-eyebrow" aria-label="核心结论">THE ESSENCE</p>
         <p className="mt-3 font-serif text-[20px] leading-[1.8] text-ink/90 sm:text-[22px]">
@@ -688,7 +708,7 @@ function ReadingChapter({ reading, onUnlock, unlocking = false, actions }: { rea
               ? paidSiteEnabled ? "解读次数不足，原问题和牌面已保存，获得次数后可以沿用这组牌。" : "已为你抽出牌面。今天的免费 AI 解读次数已经休息了，但牌面仍然完整保留。"
             : reading.status === "generating"
               ? paidSiteEnabled && !paidLocalAIEnabled && !paidOnlineSiteEnabled ? "正在生成本地模拟解读，请稍候。" : "正在生成真实 AI 解读，请稍候。"
-              : reading.coreConclusion}
+              : (expanded?.conclusion ?? reading.coreConclusion)}
         </p>
       </section>}
 
@@ -704,12 +724,12 @@ function ReadingChapter({ reading, onUnlock, unlocking = false, actions }: { rea
       {paidSiteEnabled && reading.status !== "completed" ? (
         <section className="deep-surface mt-8 p-5 sm:p-6">
           <p className="font-serif text-[20px] leading-7 text-ink">{cardsLocked ? "牌已选好，等你翻开" : "解锁本次深度解读"}</p>
-          <p className="mt-3 text-[14px] leading-6 text-ink/58">{cardsLocked ? "使用 1 花瓣，揭晓这组牌面、完整解读和 2 次追问。解读失败会退回花瓣，可用同一组牌重试。" : "使用 1 花瓣，包含完整解读与 2 次追问。"}</p>
+          <p className="mt-3 text-[14px] leading-6 text-ink/58">{cardsLocked ? `使用 ${petals} 花瓣，揭晓这组牌面、完整解读和 2 次追问。解读失败会退回花瓣，可用同一组牌重试。` : `使用 ${petals} 花瓣，包含完整解读与 2 次追问。`}</p>
           <Link prefetch={false} href={`/recharge?readingId=${encodeURIComponent(reading.id)}`} className="mt-3 inline-flex min-h-11 items-center text-sm text-[#6E2638] underline underline-offset-4">{cardsLocked ? "补充花瓣后回来继续" : "充值并返回本问题"}</Link>
           <button disabled={unlocking || reading.status === "generating"} onClick={() => {
             setUnlockError("");
             void onUnlock?.().catch((error: unknown) => setUnlockError(error instanceof Error ? error.message : "解读暂未完成，请重试。"));
-          }} className="deep-primary mt-5 w-full"><Sparkles size={15} />{unlocking || reading.status === "generating" ? "正在解读…" : cardsLocked ? "使用 1 花瓣，翻牌并解读" : "解锁深度解读 · 1 花瓣"}</button>
+          }} className="deep-primary mt-5 w-full"><Sparkles size={15} />{unlocking || reading.status === "generating" ? "正在解读…" : cardsLocked ? `使用 ${petals} 花瓣，翻牌并解读` : `解锁深度解读 · ${petals} 花瓣`}</button>
           {unlockError ? <p role="status" className="mt-3 text-[13px] leading-6 text-[#8E4D4A]">{unlockError}</p> : null}
         </section>
       ) : reading.status === "quota_limited" || reading.status === "failed" ? (
@@ -737,12 +757,13 @@ function ReadingChapter({ reading, onUnlock, unlocking = false, actions }: { rea
         </section>
       ) : null}
 
-      {reading.timeWindow || reading.uncertainty ? (
+      {reading.timeWindow || uncertainty ? (
         <section className="mt-8 border-l-2 border-[#6E2638]/15 pl-4 text-[14px] leading-7 text-ink/60">
           {reading.timeWindow ? <p>时间：{reading.timeWindow}</p> : null}
-          {reading.uncertainty ? <p className="mt-2">{reading.uncertainty}</p> : null}
+          {uncertainty ? <p className="mt-2">{uncertainty}</p> : null}
         </section>
       ) : null}
+      {comparison && <p className="mt-6 text-xs leading-6 text-ink/55">本次为同牌对照，下面的追问仍沿用原版解读。</p>}
     </article>
   );
 }

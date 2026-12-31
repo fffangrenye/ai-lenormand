@@ -1,5 +1,5 @@
 import type { PaidDrawSession } from "./types";
-import { getDeepSpread } from "../deep-spreads";
+import { getDeepSpread, maxDrawCount } from "../deep-spreads";
 
 type Draft = {version:1;owner:string;projectId:string;sessionId:string;baseTokens:string[];tokens:string[]};
 const key = (owner:string,project:string) => `flora:draw-draft:v1:${owner}:${project}`;
@@ -7,7 +7,7 @@ export function readDrawDraft(owner:string,projectId:string):Draft|null {
   if (!owner || typeof window === "undefined") return null;
   try {
     const value=JSON.parse(window.localStorage.getItem(key(owner,projectId))||"null");
-    if (!value || value.version!==1 || value.owner!==owner || value.projectId!==projectId || typeof value.sessionId!=="string" || value.sessionId.length>100 || !Array.isArray(value.baseTokens) || !Array.isArray(value.tokens) || value.tokens.length+value.baseTokens.length>9 || [...value.tokens,...value.baseTokens].some(token=>typeof token!=="string"||token.length>80) || new Set([...value.baseTokens,...value.tokens]).size!==value.baseTokens.length+value.tokens.length) return null;
+    if (!value || value.version!==1 || value.owner!==owner || value.projectId!==projectId || typeof value.sessionId!=="string" || value.sessionId.length>100 || !Array.isArray(value.baseTokens) || !Array.isArray(value.tokens) || value.tokens.length+value.baseTokens.length>maxDrawCount || [...value.tokens,...value.baseTokens].some(token=>typeof token!=="string"||token.length>80) || new Set([...value.baseTokens,...value.tokens]).size!==value.baseTokens.length+value.tokens.length) return null;
     return value;
   } catch { return null; }
 }

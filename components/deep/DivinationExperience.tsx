@@ -1,9 +1,11 @@
 "use client";
 
+import { grandPriceLabel } from "@/lib/reading-price";
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Flower2, RotateCcw, Sparkles } from "lucide-react";
-import { deepSpreads, getDeepSpread, type DeepSpreadId } from "@/lib/deep-spreads";
+import { usesPeople, deepSpreads, getDeepSpread, type DeepSpreadId } from "@/lib/deep-spreads";
 import { completePaidRequestKey, getPaidSiteSession, PaidSiteError, paidRevealConfirmationEnabled, paidSiteEnabled, paidSiteRequest, stablePaidRequestKey } from "@/lib/paid-local/site-bridge";
 import { clearDrawDraft, readDrawDraft, recoverDrawTokens, saveDrawDraft } from "@/lib/paid-local/draw-draft";
 import { guestDeckSize, saveGuestDraw } from "@/lib/paid-local/guest-draw";
@@ -64,7 +66,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
 }) {
   const router = useRouter();
   const [question, setQuestion] = useState("");
-  const [spreadId, setSpreadId] = useState<DeepSpreadId>("three_card");
+  const [spreadId, setSpreadId] = useState<DeepSpreadId>(() => deepSpreads.some(item => item.id === "grand_tableau") && paidSiteEnabled ? "grand_tableau" : "three_card");
   const [choices, setChoices] = useState(["", "", ""]);
   const [relationship, setRelationship] = useState<RelationshipContext | undefined>();
   const [session, setSession] = useState<PaidDrawSession | null>(null);
@@ -109,7 +111,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
     if (!question.trim()) { setError("先写下这次想问的具体问题。"); return; }
     if (size && (values.some((value) => !value) || new Set(values).size !== size)) { setError(`请填写 ${size} 个不同的具体选项。`); return; }
     setError("");
-    if (spreadId === "h_seven") { setPhase("relationship"); return; }
+    if (usesPeople(spreadId)) { setPhase("relationship"); return; }
     prepareShuffle();
   }
 
@@ -130,7 +132,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
     setError("");
     try {
       const values = choices.slice(0, getDeepSpread(spreadId).choiceCount || 0).map(value => value.trim());
-      const fields = { question: question.trim(), spread: spreadId, choices: values, ...(spreadId === "h_seven" && selection ? { relationship: selection } : {}) };
+      const fields = { question: question.trim(), spread: spreadId, choices: values, ...(usesPeople(spreadId) && selection ? { relationship: selection } : {}) };
       if (guest) {
         const { approval } = await paidSiteRequest<{ approval: string }>("guest-review", fields);
         guestApproval.current = approval;
@@ -185,7 +187,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
         await pause(900);
         setSession({
           id: crypto.randomUUID(), projectId: "", question: question.trim(), spread: spreadId, choices: values,
-          ...(spreadId === "h_seven" && relationship ? { relationship } : {}),
+          ...(usesPeople(spreadId) && relationship ? { relationship } : {}),
           deck: Array.from({ length: guestDeckSize }, (_, index) => ({ token: String(index), picked: false })),
           selected: [], state: "picking", readingId: null
         });
@@ -314,12 +316,12 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
   }
 
   if (phase === "relationship") return <>
-    <RelationshipSetup question={question.trim()} initial={relationship} busy={busy} error={error} onBack={() => { setError(""); setPhase("setup"); }} onContinue={value => { setRelationship(value); prepareShuffle(value); }} />
+    <RelationshipSetup grand={spreadId === "grand_tableau"} question={question.trim()} initial={relationship} busy={busy} error={error} onBack={() => { setError(""); setPhase("setup"); }} onContinue={value => { setRelationship(value); prepareShuffle(value); }} />
     {showMemoryPrompt && memoryPrompt && (
       <ReadingMemoryPrompt
         maxLength={memoryPrompt.maxLength}
         onClose={() => setShowMemoryPrompt(false)}
-        onSkip={continueToShuffle}
+        onSkip={() => void continueToShuffle()}
         onSave={async (memory) => {
           await memoryPrompt.onSave(memory);
           continueToShuffle();
@@ -340,7 +342,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
       if (guest) { setSession(null); updateQueued([]); setPhase("setup"); }
       else void syncPicks(session,queuedRef.current,true);
     }} className="inline-flex min-h-10 items-center gap-2 text-xs text-ink/50"><ArrowLeft size={14} />{guest ? "返回问题" : "暂存并返回"}</button><span className="text-xs text-[#6E2638]" aria-live="polite">已抽 {selectedCount} / {spread.positions.length} 张</span></div>
-    <p className="deep-eyebrow mt-6">CHOOSE YOUR CARDS</p><h1 className="deep-title mt-3">{session.question}</h1><p className="mt-3 text-sm text-ink/55">{spread.name}</p>
+    <p className="deep-eyebrow mt-6">CHOOSE YOUR CARDS</p><h1 className="deep-title mt-3">{session.question}</h1><p className="mt-3 text-sm text-ink/55">{spread.name}{spread.id === "grand_tableau" && <span className="ml-2 text-[#85394b]">{grandPriceLabel}</span>}</p>
     <div className="mt-9 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
       <div><SpreadLayout spreadId={spread.id} cards={visibleCards} pendingCount={selectedCount - visibleCards.length} choices={session.choices} compact /><p className="mt-3 text-center text-xs leading-6 text-ink/45" aria-live="polite">{busy ? "牌正在归位…" : `下一张 → ${spread.positions[selectedCount]?.label || "牌面已完整"}`}</p></div>
       <div className="min-w-0"><CardFan session={{...session,deck:session.deck.map(card=>({...card,picked:card.picked||queued.includes(card.token)}))}} busy={busy} onPick={pick} />
@@ -349,7 +351,7 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
           {!selectedCount && <button type="button" disabled={busy} onClick={() => setPhase("shuffle")} className="inline-flex min-h-11 items-center gap-2 text-xs text-[#6E2638]"><RotateCcw size={14} />再洗一次</button>}
         </div>}
         {selectedCount === spread.positions.length && (guest || !busy) && <button type="button" disabled={busy} onClick={guest ? continueToLogin : () => void syncPicks(session, queuedRef.current)} className="deep-primary mx-auto mt-5 flex">{guest ? "登录后继续解读" : paidRevealConfirmationEnabled ? "保存选好的牌" : "同步并开始解读"}</button>}
-        <p className="mt-5 text-center text-xs leading-6 text-ink/50">{guest ? "选牌免费，登录后保留本次选择。" : paidRevealConfirmationEnabled ? "选满后使用 1 花瓣翻牌，含完整解读与 2 次追问。" : "选牌会暂存，选满后统一解读；失败不扣花瓣。"}</p>
+        <p className="mt-5 text-center text-xs leading-6 text-ink/50">{guest ? "选牌免费，登录后保留本次选择。" : spread.id === "grand_tableau" ? "选满后确认翻牌，含完整解读与 2 次追问。" : paidRevealConfirmationEnabled ? "选满后使用 1 花瓣翻牌，含完整解读与 2 次追问。" : "选牌会暂存，选满后统一解读；失败不扣花瓣。"}</p>
       </div>
     </div>
     {error && <p role="alert" className="mt-5 rounded-lg border border-[#6E2638]/15 p-3 text-sm leading-6 text-[#8E4D4A]">{error}</p>}
@@ -370,14 +372,14 @@ export function DivinationExperience({ projectId = "", historyCount = 0, ruleEng
     {ruleEngineTrialAllowed && !paidSiteEnabled && <label className="mt-5 flex items-center gap-2 text-xs text-ink/50"><input type="checkbox" checked={useRuleEngineTrial} onChange={(event) => setUseRuleEngineTrial(event.target.checked)} />试用 V2 规则解读</label>}
     {error && <p role="alert" className="mt-4 text-sm text-[#8E4D4A]">{error}</p>}
     <ServiceNotice kind="deep" compact />
-    <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5"><button type="submit" disabled={busy} className="deep-primary w-full sm:w-auto"><Sparkles size={16} />{busy ? "正在审查…" : "开始这次解读"}</button><p className="text-xs leading-6 text-ink/45" aria-live="polite">{busy ? "审查通过后即可洗牌。" : paidRevealConfirmationEnabled ? "选牌免费 · 1 花瓣解锁 · 含 2 次追问" : paidSiteEnabled ? "1 花瓣 · 完整解读与 2 次追问" : "选择问题与牌阵后开始解读。"}</p></div>
+    <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5"><button type="submit" disabled={busy} className="deep-primary w-full sm:w-auto"><Sparkles size={16} />{busy ? "正在审查…" : "开始这次解读"}</button><p className="text-xs leading-6 text-ink/45" aria-live="polite">{busy ? "审查通过后即可洗牌。" : spreadId === "grand_tableau" ? grandPriceLabel + " · 含 2 次追问" : paidRevealConfirmationEnabled ? "选牌免费 · 1 花瓣解锁 · 含 2 次追问" : paidSiteEnabled ? "1 花瓣 · 完整解读与 2 次追问" : "选择问题与牌阵后开始解读。"}</p></div>
     </fieldset>
   </form>
     {showMemoryPrompt && memoryPrompt && (
       <ReadingMemoryPrompt
         maxLength={memoryPrompt.maxLength}
         onClose={() => setShowMemoryPrompt(false)}
-        onSkip={continueToShuffle}
+        onSkip={() => void continueToShuffle()}
         onSave={async (memory) => {
           await memoryPrompt.onSave(memory);
           continueToShuffle();

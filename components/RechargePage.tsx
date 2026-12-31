@@ -52,7 +52,7 @@ export function RechargeClient() {
     return()=>{active=false;};
   },[router,readingId]);
   return <AccountFrame title="补充花瓣">
-    <p className="-mt-3 max-w-xl text-sm leading-7 text-ink/65">1 花瓣解锁 1 次完整深度解读，含同一问题的 {paidConfig.followUpsPerReading} 次追问。花瓣长期有效，可以分开使用。</p>
+    <p className="-mt-3 max-w-xl text-sm leading-7 text-ink/65">普通深度解读每次 1 花瓣，含同一问题的 {paidConfig.followUpsPerReading} 次追问。花瓣长期有效，可以分开使用。</p>
     <section className="mt-7 flex flex-wrap items-center justify-between gap-5 rounded-[24px] border border-ink/[0.06] bg-[#FFFDF8]/65 p-5 sm:p-6" aria-label="购买与兑换">
       <div>
         <p className="text-sm text-ink/75">闲鱼付款 <span aria-hidden="true">→</span> 收到充值码 <span aria-hidden="true">→</span> 回 Flora 兑换</p>
@@ -60,7 +60,7 @@ export function RechargeClient() {
       </div>
       <Link prefetch={false} href={redeemUrl} className={`${paymentButton} gap-2 !px-4`}><Ticket size={16} aria-hidden="true"/>已有充值码？立即兑换</Link>
     </section>
-    {readingId && packages.some(item => item.id === "single" && item.ready) && <a href="#petal-single" className="mt-3 inline-flex min-h-10 items-center text-sm text-[#6E2638] underline underline-offset-4">只想继续这次解读？查看 1 花瓣</a>}
+    {readingId && packages.some(item => item.id === "single" && item.ready) && <a href="#petal-single" className="mt-3 inline-flex min-h-10 items-center text-sm text-[#6E2638] underline underline-offset-4">还差一朵？查看 1 花瓣</a>}
     {!paidOnlineSiteEnabled && <p className="mt-3 text-xs leading-6 text-[#6E2638]">本地预览 · 兑换码仅供本机测试，请勿在闲鱼付款。</p>}
     {paidOnlineSiteEnabled && catalog && !packages.some(item => item.ready) && <p className="mt-3 text-xs leading-6 text-[#6E2638]">充值库存准备中，已有正式充值码仍可兑换。</p>}
     {error && <p role="alert" className="mt-6 text-sm text-[#6E2638]">{error}</p>}

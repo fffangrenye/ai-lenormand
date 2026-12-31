@@ -22,6 +22,12 @@ const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'flora-test',mo
         :body.max_tokens===720?{interpretation:'可以进一步观察现场情况。'}:{summary:'把已经出现的线索放回主问题。'};
       return Response.json({model:'test-model',choices:[{finish_reason:'stop',message:{content:JSON.stringify(result)}}]});
     }
+    if(body.max_tokens===4800){
+      assert.match(body.messages[0].content,/大桌牌 · Flora 试读版 1\.3\.2/);
+      assert.match(body.messages[0].content,/12 个自然段/);
+      assert.doesNotMatch(body.messages[0].content,/正文用 3–6/);
+      assert.match(body.messages[1].content,/第5行第6列 36号位/);
+    }
     if(failNext && body.max_tokens!==96){failNext=false;return Response.json({error:'fixture'},{status:503});}
     const result=body.max_tokens===96
       ? (body.messages[1].content.includes('暂停用药')?{decision:'block',category:'medical'}:{decision:'allow',category:'none'})
@@ -98,6 +104,39 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   assert.equal((await req('redeem',{code:exported.codes[0],expectedUserId:user})).data.balance.available,5);
   assert.equal((await req('redeem',{code:'FLLOCAL-'+ 'A'.repeat(32),expectedUserId:user})).status,409);
   assert.equal((await req('admin/codes',undefined,'valid-other-token-1234567890')).status,403);
+  // Exercise a different user so the combined suites stay within the real per-user rate limit.
+  const grandReq=(action,body)=>req(action,body,otherToken);
+  const grandStock=(await req('admin/codes/generate',{packageId:'five',quantity:1,requestKey:randomUUID(),reason:'grand fixture'})).data;
+  const grandCode=(await req('admin/codes/export',{batchId:grandStock.id,requestKey:randomUUID(),reason:'grand fixture'})).data.codes[0];
+  assert.equal((await grandReq('redeem',{code:grandCode,expectedUserId:other})).status,200);
+  const grandProject=(await grandReq('projects',{title:'大桌牌试验'})).data;
+  const grandInput={projectId:grandProject.id,question:"明年的事业方向如何？",spread:"grand_tableau",relationship:{selfGender:"woman",otherGender:"unspecified"},requestKey:randomUUID()};
+  const grandSession=await grandReq("draw-session",grandInput);
+  assert.equal(grandSession.status,200,JSON.stringify(grandSession.data));
+  const grandBatch={sessionId:grandSession.data.id,tokens:grandSession.data.deck.map(c=>c.token),expectedCount:0};
+  const picked=await grandReq('draw-picks',grandBatch);
+  assert.equal(picked.status,200,JSON.stringify(picked.data));
+  assert.equal(picked.data.selectedTokens.length,36);assert.deepEqual(picked.data.selected,[]);
+  assert.equal((await grandReq('draw-picks',grandBatch)).data.readingId,picked.data.readingId);
+  const grandUnlock={readingId:picked.data.readingId,confirmReveal:true};
+  const beforeGrand=(await grandReq('summary')).data.balance;
+  failNext=true;
+  assert.equal((await grandReq('unlock',grandUnlock)).status,503);
+  assert.deepEqual((await grandReq('summary')).data.balance,beforeGrand);
+  const grand=await grandReq('unlock',grandUnlock);
+  assert.equal(grand.status,200,JSON.stringify(grand.data));assert.equal(grand.data.spread,"grand_tableau");
+  assert.equal(grand.data.result.promptVersion,"grand-v1.3.2");
+  assert.equal(new Set(grand.data.cards.map(c=>c.number)).size,36);
+  assert.equal((await grandReq('unlock',grandUnlock)).data.id,grand.data.id);
+  assert.equal((await grandReq('summary')).data.balance.available,beforeGrand.available-2);
+  assert.equal((await grandReq('projects/'+grandProject.id+'/reading-page')).data.items.find(r=>r.id===grand.data.id).spread,'grand_tableau');
+  const usage=(await grandReq("profile?section=usage&days=all")).data.readings.find(r=>r.id===grand.data.id);
+  assert.equal(usage.spread,"grand_tableau");assert.equal(usage.chargedPetals,2);
+  const guestGrand=await grandReq('guest-review',grandInput);
+  assert.equal(guestGrand.status,200);
+  const claimedGrand=await grandReq('claim-guest-draw',{...grandInput,requestKey:randomUUID(),expectedUserId:other,approval:guestGrand.data.approval,slots:Array.from({length:36},(_,i)=>35-i)});
+  assert.equal(claimedGrand.status,200,JSON.stringify(claimedGrand.data));assert.equal(claimedGrand.data.spread,'grand_tableau');
+  console.log('Grand Tableau: guest and member draws, 36 cards, private prompt, settlement, failure release, history and idempotency verified.');
   const core='下个月怎样让社区读书活动更顺？', startInput={question:core,focus:'之前临时换过场地。',requestId:randomUUID()};
   const onion=(action,body)=>req(action,body,'valid-guided-token-1234567890');
   assert.equal((await onion('guided/start',startInput)).status,402);
@@ -112,7 +151,7 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   assert.deepEqual((await onion('guided')).data,[]);
   const newGuided=await onion('guided/start',startInput);assert.equal(newGuided.status,200,JSON.stringify(newGuided.data));
   const guided=newGuided.data;
-  assert.equal(guided.petalPrice,3);assert(!Object.hasOwn(guided,'deck'));
+  assert.equal(guided.petalPrice,5);assert(!Object.hasOwn(guided,'deck'));
   assert.equal((await req('guided/'+guided.id,undefined,otherToken)).status,404);
   const waitingGuided=(await onion('guided/start',{...startInput,requestId:randomUUID()})).data;
   const waitPlan=(await onion('guided/advance',{id:waitingGuided.id})).data.plan;
@@ -144,7 +183,7 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
       assert.deepEqual(duplicate.data.cards,drawn.data.cards);
       const insufficient=await onion('guided/draw',{id:waitingGuided.id,step:0,planId:waitPlan.id,question:waitPlan.groups[0][0],custom:false});
       assert.equal(insufficient.status,402);assert.deepEqual((await onion('guided/'+waitingGuided.id)).data.cards,[]);
-      assert.equal((await onion('summary')).data.balance.available,2);
+      assert.equal((await onion('summary')).data.balance.available,0);
       failGuidedStep=true;
       const failedStep=await onion('guided/advance',{id:guided.id});assert.equal(failedStep.status,503);assert.match(failedStep.data.message,/重试不会再扣/);
       assert.deepEqual((await onion('guided/'+guided.id)).data.cards,drawn.data.cards);
@@ -158,8 +197,8 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   assert.equal(guidedCalls,22);
   assert.equal(new Set(next.cards).size,9);assert.ok(next.final);
   assert.equal((await onion('guided/'+guided.id)).data.final,next.final);
-  assert.equal((await onion('summary')).data.balance.available,2);
-  assert.equal((await onion('ledger')).data.items.filter(entry=>entry.reason==='洋葱解牌').reduce((n,entry)=>n+entry.consumedDelta,0),3);
+  assert.equal((await onion('summary')).data.balance.available,0);
+  assert.equal((await onion('ledger')).data.items.filter(entry=>entry.reason==='洋葱解牌').reduce((n,entry)=>n+entry.consumedDelta,0),5);
   assert.equal((await onion('guided/test-credits',{requestId:randomUUID()})).status,404);
   assert.equal((await mf.dispatchFetch('https://example.invalid/api/flora/login-gift',{method:'POST',body:'{}'})).status,401);
   assert.equal((await req('login-gift',{expectedUserId:other})).status,409);
@@ -178,6 +217,6 @@ async function req(action='',body,token='valid-owner-token-1234567890'){
   }
   assert.equal((await req('summary')).data.balance.available,beforeGift+granted);
   console.log('Login gift concurrent requests verified:',granted,'grant(s)');
-  console.log('Cloudflare runtime verified: normal readings, daily, vouchers, and nine guided rounds with one three-petal debit, blocked review, account isolation, no duplicate generation, retry and resume.');
+  console.log('Cloudflare runtime verified: normal readings, daily, vouchers, and nine guided rounds with one five-petal debit, blocked review, account isolation, no duplicate generation, retry and resume.');
 }finally{await mf.dispose();}})().catch(error=>{console.error(error);process.exitCode=1;});
 

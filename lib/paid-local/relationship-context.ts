@@ -1,3 +1,4 @@
+import { usesPeople } from "../deep-spreads";
 import { LocalPaidError } from "./guard";
 
 export type RelationshipGender = "woman" | "man" | "unspecified";
@@ -5,9 +6,12 @@ export type RelationshipContext = { selfGender: RelationshipGender; otherGender:
 const genders = new Set<unknown>(["woman", "man", "unspecified"]);
 
 export function normalizeRelationshipContext(spread: string, value: unknown): RelationshipContext | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (spread !== "h_seven" || typeof value !== "object" || Array.isArray(value)) {
-    throw new LocalPaidError("INVALID_RELATIONSHIP_CONTEXT", "请重新选择 H 牌阵双方的性别。");
+  if (value === undefined || value === null) {
+    if (spread === "grand_tableau") throw new LocalPaidError("INVALID_RELATIONSHIP_CONTEXT", "请先选择双方性别，也可以选择不指定。");
+    return undefined;
+  }
+  if (!usesPeople(spread) || typeof value !== "object" || Array.isArray(value)) {
+    throw new LocalPaidError("INVALID_RELATIONSHIP_CONTEXT", "请重新选择双方的性别。");
   }
   const candidate = value as Record<string, unknown>;
   if (!genders.has(candidate.selfGender) || !genders.has(candidate.otherGender)) {

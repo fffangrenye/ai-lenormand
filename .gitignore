@@ -19,4 +19,5 @@ pnpm-debug.log*
 .wrangler/
 .codex-cf-artifact/
 .local-paid/
+/lib/paid-local/grand-instructions.private.ts
 .next-paid-local/

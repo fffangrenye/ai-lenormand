@@ -5,6 +5,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { schema } from "../../workers/flora-api/schema";
 import { PaidLedger } from "../paid-local/ledger";
+import { grandMigration } from "../paid-local/grand-migration";
 import { relationshipMigration } from "../paid-local/relationship-migration";
 import { PaidLocalStore } from "../paid-local/store";
 import { normalizeRelationshipContext, relationshipPrompt } from "../paid-local/relationship-context";
@@ -31,6 +32,7 @@ test("adding H context preserves existing readings, sessions and balances and re
       .run(session, owner, project.id, randomUUID(), "以前的抽牌", "h_seven", new Date().toISOString());
     const oldReading = store.reading(owner, reading), balance = store.summary(owner).balance;
     tx(() => db.exec(relationshipMigration));
+    tx(() => db.exec(grandMigration));
     assert.deepEqual(store.reading(owner, reading), oldReading);
     assert.deepEqual(store.summary(owner).balance, balance);
     assert.equal(db.prepare("SELECT relationship_json FROM paid_readings WHERE id=?").get(reading)!.relationship_json, "null");
