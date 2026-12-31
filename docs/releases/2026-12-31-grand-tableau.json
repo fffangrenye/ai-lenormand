@@ -1,0 +1,119 @@
+{
+  "sourceCommit": "983320787641f109dbf847b7879a34d56c9f5da9",
+  "branch": "codex/grand-tableau-20261231",
+  "workers": [
+    {
+      "commit": "983320787641f109dbf847b7879a34d56c9f5da9",
+      "branch": "codex/grand-tableau-20261231",
+      "worker": "flora-v3-api",
+      "config": "wrangler.flora-v3-api.jsonc",
+      "version": "f9ade212-5ed7-4fe4-b590-674473137237",
+      "createdAt": "2026-12-31T02:26:49.365Z",
+      "rollback": {
+        "deploymentId": "d2b100ec-2b0d-4f8b-8691-c6aac62aa112",
+        "createdAt": "2026-12-24T07:33:15.875916Z",
+        "versions": [
+          {
+            "version": "b905719a-d917-461e-9104-5a4756100749",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 871
+        },
+        {
+          "command": "node.exe wrangler deploy --config wrangler.flora-v3-api.jsonc --dry-run --outdir .local-paid/cloud-api-build",
+          "passed": true,
+          "durationMs": 4452
+        },
+        {
+          "command": "node.exe scripts/test-cloud-ledger.cjs",
+          "passed": true,
+          "durationMs": 3562
+        },
+        {
+          "command": "node.exe scripts/test-cloud-security.cjs",
+          "passed": true,
+          "durationMs": 1244
+        },
+        {
+          "command": "node.exe scripts/test-cloud-legacy-restore.cjs",
+          "passed": true,
+          "durationMs": 1004
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 900
+        }
+      ]
+    },
+    {
+      "commit": "983320787641f109dbf847b7879a34d56c9f5da9",
+      "branch": "codex/grand-tableau-20261231",
+      "worker": "flora-domain-info",
+      "config": "wrangler.flora-v3-site.jsonc",
+      "version": "daa200fc-d691-4e35-9df2-04dfa6191b0a",
+      "createdAt": "2026-12-31T02:30:42.020Z",
+      "rollback": {
+        "deploymentId": "a9056805-f46b-4ebd-8435-2658af42e150",
+        "createdAt": "2026-12-24T07:36:51.203189Z",
+        "versions": [
+          {
+            "version": "f0d86bda-46af-483b-92c7-ebb9632f2baa",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 1013
+        },
+        {
+          "command": "node.exe scripts/secure-cloudflare-build.cjs --flora-v3",
+          "passed": true,
+          "durationMs": 132001
+        },
+        {
+          "command": "node.exe scripts/scan-cloudflare-artifacts.cjs",
+          "passed": true,
+          "durationMs": 40386
+        },
+        {
+          "command": "node.exe scripts/test-public-assets.cjs",
+          "passed": true,
+          "durationMs": 1385
+        },
+        {
+          "command": "node.exe scripts/test-site-runtime.cjs",
+          "passed": true,
+          "durationMs": 10081
+        },
+        {
+          "command": "node.exe scripts/scan-source-secrets.cjs",
+          "passed": true,
+          "durationMs": 1083
+        }
+      ]
+    }
+  ],
+  "localChecks": [
+    "324 regression tests and 3 Grand Tableau tests passed. TypeScript passed.",
+    "Cloudflare local runtime covered 36-card guest/member flows, two-petal settlement, retries, provider failure release and five-petal Onion sessions.",
+    "Checked client JS for private prompt markers."
+  ],
+  "productionChecks": [
+    "Mobile viewport verified the dialog, all four entries, default Grand Tableau selection and trial/regular prices. Public pages and new announcement image checked without submitting readings or charging a live account."
+  ],
+  "notes": [
+    "The Grand Tableau provider requires the operator-only lib/paid-local/grand-instructions.private.ts file from the secure release workspace. Verify its digest in scripts/release-production.cjs before building.",
+    "Migration 16 adds a nullable spread_variant. Use coalesce(spread_variant, spread) in reports. No history backfill.",
+    "Roll back the site first. Keep API support for new records and allow outstanding reservations to settle. The pre-release API does not support 36-card layouts or multi-petal holds. Do not downgrade it with active Grand Tableau requests. Keep the new column."
+  ]
+}
